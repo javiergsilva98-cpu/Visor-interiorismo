@@ -1,4 +1,10 @@
 .DS_Store
 .env*
+!.env.example
 .vercel
 node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+public/visor-bridge.js
+lib/visor-html.generated.ts
