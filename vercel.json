@@ -44,5 +44,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/public/landing"
+    },
+    {
+      "source": "/landing/:path*",
+      "destination": "/public/landing/:path*"
+    }
   ]
 }
