@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor de interiorismo</title>
+<meta name="claude:search" content="Visor interactivo de interiorismo: recorre las vistas de una vivienda, cambia muebles por zonas, compara propuestas con un deslizador antes y después, sigue los avances de obra con fotos y envía tu selección con presupuesto al estudio. Modo editor para subir renders, dibujar zonas libres y montar propuestas. Parecido a un tour virtual o configurador de producto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#121211);--pan:light-dark(#fff,#1b1a19);--ink:light-dark(#1c1b19,#efebe5);--mut:light-dark(#6b655d,#a39d95);--line:light-dark(#e4dfd7,#2f2d2a);--soft:light-dark(#f4f1ec,#242321);--acc:#2f63a6;--accs:light-dark(#e6eef8,#1d2a3b);--dan:light-dark(#b8342d,#f07b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{margin:0;font-weight:600}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:100dvh}
+#stage{position:relative;overflow:hidden;background:#141312;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#stage.grabbing{cursor:grabbing}
+body.editing #stage{cursor:default}
+body.t-info #stage,body.t-go #stage,body.t-rect #stage,body.t-lasso #stage{cursor:crosshair}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world.glide{transition:transform .45s ease}
+#pano,#panoFade,#pov{position:absolute;inset:0;width:100%;height:100%;display:none}
+body.isPano #pano,body.isPano #panoFade,body.isPano #pov{display:block}
+body.isPano #world{display:none}
+#panoFade{pointer-events:none;transition:opacity .45s ease;opacity:0}
+#pov{pointer-events:none;z-index:2}
+#pov>*{pointer-events:auto}
+#pov .zl{pointer-events:none}
+.pzs{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;pointer-events:none!important}
+.pzs path{fill:rgba(47,99,166,.16);stroke:#fff;stroke-width:2;stroke-dasharray:7 5;pointer-events:all;cursor:move}
+.pzs path.sel{fill:rgba(47,99,166,.28);stroke:#8dbaf3;stroke-dasharray:none}
+.pzs path.pd{fill:none;stroke:#ffd166;pointer-events:none}
+.pzs path.phl{fill:rgba(255,255,255,.14);stroke:#fff;stroke-width:2.5;stroke-dasharray:none;pointer-events:none}
+#world canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fade{pointer-events:none;transition:opacity .45s ease}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#d8d2c8;font-size:14px}
+.ui{position:absolute;z-index:5}
+.gb{height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:0;background:rgba(24,23,22,.68);color:#fff;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:background .2s}
+.gb:hover{background:rgba(24,23,22,.86)}
+.gb.on{background:#fff;color:#1c1b19}
+.gb.pri{background:var(--acc)}
+.gb .t{white-space:nowrap}
+#top{top:14px;left:14px;right:14px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#top>*{pointer-events:auto}
+#ttl{background:rgba(24,23,22,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border-radius:14px;padding:10px 16px;max-width:min(420px,48%)}
+#ttl small{display:block;font-size:12px;color:#cfc8bd}
+#ttl h1{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+#tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1180px){#tools .gb .t{display:none}#tools .gb{padding:0}}
+</style>
+<div id="app">
+<main id="stage" aria-label="Visor de la estancia">
+  <div id="world"><canvas id="orig"></canvas><canvas id="cv"></canvas><canvas id="fade"></canvas><div id="ov"></div></div>
+  <canvas id="pano"></canvas><canvas id="panoFade"></canvas><div id="pov"></div>
+  <div id="load">Preparando la estancia…</div>
+  <div id="top" class="ui">
+    <div id="ttl"><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
+    <div id="tools">
+      <button class="gb" id="bTour" title="Recorrido automático (T)"></button>
+      <button class="gb" id="bPts" title="Mostrar u ocultar puntos (P)"></button>
+      <button class="gb" id="bCmp" title="Comparar (C)"></button>
+      <button class="gb" id="bReset" title="Restablecer encuadre (R)"></button>
+      <button class="gb" id="bFull" title="Pantalla completa (F)"></button>
+      <button class="gb pri" id="bEdit" hidden></button>
+    </div>
+  </div>
+<style>
+.hs{position:absolute;width:0;height:0;z-index:3}
+.hs .d{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.94);color:#1c1b19;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.hs .d::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:pl 2.4s ease-out infinite}
+@keyframes pl{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.45);opacity:0}}
+.hs.go .d{background:rgba(24,23,22,.82);color:#fff}
+.hs .lb{position:absolute;left:26px;top:-16px;white-space:nowrap;background:rgba(24,23,22,.84);color:#fff;font-size:13px;font-weight:600;padding:6px 10px;border-radius:9px;opacity:0;transform:translateX(-4px);transition:.2s;pointer-events:none}
+.hs:hover .lb,.hs:focus-within .lb,body.editing .hs .lb{opacity:1;transform:none}
+body.editing .hs .d::after{display:none}
+.hs.sel .d{outline:3px solid #7fb0ef;outline-offset:3px}
+.zt{position:absolute;transform:translate(-50%,-50%);z-index:3;border:0;border-radius:99px;background:rgba(255,255,255,.95);color:#1c1b19;font-weight:600;font-size:13px;height:34px;padding:0 12px 0 9px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap;transition:transform .15s}
+.zt:hover{transform:translate(-50%,-50%) scale(1.05)}
+.zt i{font-style:normal;background:var(--acc);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+.zs{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.zs polygon{pointer-events:all;fill:rgba(47,99,166,.14);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:7 5;cursor:move}
+.zs polygon.sel{fill:rgba(47,99,166,.26);stroke:#8dbaf3;stroke-dasharray:none}
+.zs path{stroke:none}
+.hl polygon{stroke-width:2.5}
+.zs polyline{fill:none;stroke:#ffd166;stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:5 4}
+.hl{transition:opacity .25s;opacity:0}
+.hl.on{opacity:1}
+.zl{position:absolute;z-index:2;background:rgba(24,23,22,.84);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;pointer-events:none;transform:translate(4px,4px);white-space:nowrap}
+.vx,.mp{position:absolute;z-index:4;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:2px solid var(--acc);cursor:grab;touch-action:none}
+.mp{width:12px;height:12px;margin:-6px 0 0 -6px;opacity:.7;border-style:dashed}
+.dr{position:absolute;z-index:4;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ffd166;pointer-events:none}
+.dr.first{width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #fff}
+body.nopts .hs,body.nopts .zt{display:none}
+body.cmp .hs,body.cmp .zt{display:none}
+</style>
+  <div id="card" class="ui" hidden></div>
+<style>
+#card{top:84px;right:14px;width:min(350px,calc(100% - 28px));background:rgba(24,23,22,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#card small{color:#cfc8bd;font-size:12px}
+#card h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;margin:2px 32px 10px 0}
+#card p{margin:0 0 12px;color:#e9e4dc;font-size:14px}
+#card .x{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;color:#fff;border-radius:10px}
+#card .cf{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:10px}
+#card a{color:#9cc3f5;font-weight:600;font-size:14px}
+#card b{font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:3px 10px;font-size:12px}
+#cmpBar{position:absolute;top:0;bottom:0;width:0;z-index:4;display:none}
+body.cmp #cmpBar{display:block}
+#cmpBar::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.4)}
+#cmpBar button{position:absolute;top:50%;left:-24px;width:48px;height:48px;margin-top:-24px;border-radius:50%;border:0;background:#fff;color:#1c1b19;display:grid;place-items:center;cursor:ew-resize;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.cl{position:absolute;top:50%;margin-top:34px;white-space:nowrap;pointer-events:none;background:rgba(24,23,22,.8);color:#fff;font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px}
+#clA{right:12px}#clB{left:12px}
+#cmpCtl{top:72px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(24,23,22,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border-radius:12px;padding:6px 8px 6px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+body.cmp #cmpCtl{display:flex}
+#cmpCtl select{background:#fff;color:#1c1b19;border:0;border-radius:8px;height:34px;padding:0 8px;font-weight:600;font-size:14px;max-width:180px}
+@media(max-width:1180px){#cmpCtl{top:120px}}
+</style>
+  <div id="cmpBar"><button aria-label="Arrastra para comparar"></button><span class="cl" id="clA">Original</span><span class="cl" id="clB">Tu selección</span></div>
+  <div id="cmpCtl" class="ui"><span>Comparar</span><select id="cmpSel" aria-label="Qué comparar con tu selección"></select><span>con tu selección</span></div>
+  <nav id="views" class="ui" aria-label="Vistas"></nav>
+  <div id="mini" class="ui" hidden><div class="mh"><span>Planta · pulsa un punto</span><button id="bPlan" aria-label="Ampliar plano"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div><div class="mb"><img id="mimg" alt="Plano de la vivienda"><svg id="msvg"></svg></div></div>
+  <button class="gb pri ui" id="bSheet"></button>
+  <div id="coach" class="ui" hidden></div>
+<style>
+#views{left:14px;bottom:14px;display:flex;gap:6px;padding:6px;border-radius:16px;background:rgba(24,23,22,.68);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-width:calc(100% - 270px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#views button{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;border:1px solid transparent;background:none;color:#fff;border-radius:11px;padding:5px 12px 5px 5px;text-align:left}
+#views button.on{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
+#views img{width:64px;height:42px;object-fit:cover;border-radius:7px;background:#333}
+#views small{display:block;color:#bfb8ad;font-size:11px}
+#views b{font-size:13px;font-weight:600;white-space:nowrap}
+#mini{right:14px;bottom:14px;width:220px;background:rgba(24,23,22,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;padding:10px;color:#fff}
+#mini .mh{display:flex;justify-content:space-between;font-size:12px;color:#cfc8bd;margin:0 2px 8px}
+#mini .mh{align-items:center}
+#mini .mh button{width:32px;height:32px;margin:-6px -4px -6px 0;border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+#mini .mh button svg{width:15px;height:15px}
+#mini .mb{cursor:zoom-in}
+#mini .dot{cursor:pointer}
+#mini .dot:hover circle{fill:#dbe8f8}
+#pb{position:fixed;inset:0;z-index:70;background:rgba(12,12,11,.9);display:grid;place-items:center;padding:20px}
+#pb .pw{background:var(--pan);color:var(--ink);border-radius:20px;padding:18px;width:min(980px,100%);max-height:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+#pb header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#pb header h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:26px}
+#pb header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+#pb .x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--pan);display:grid;place-items:center;flex:none}
+#pb .pm{position:relative;margin:0 auto;max-width:100%;max-height:calc(100dvh - 170px);border-radius:12px;overflow:hidden;background:#f4f1ec}
+#pb .pm>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pb .pm>svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none}
+.pk{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.pk .n{width:38px;height:38px;border-radius:50%;background:#fff;color:#2f63a6;border:3px solid #2f63a6;font-weight:700;font-size:14px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .15s}
+.pk.on .n{background:#2f63a6;color:#fff}
+.pk:hover .n,.pk:focus-visible .n{transform:scale(1.12)}
+.pk .c{position:absolute;top:44px;display:flex;align-items:center;gap:8px;background:#1c1b19;color:#fff;border-radius:10px;padding:5px 10px 5px 5px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.pk .c img{position:static;width:52px;height:34px;object-fit:cover;border-radius:6px}
+.pk.on .c{background:#2f63a6}
+.pk.up .c{top:auto;bottom:44px}
+.pk .c img{width:52px;height:34px}
+#pb .lg{display:flex;flex-wrap:wrap;gap:8px}
+#pb .lg button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:6px 12px 6px 6px;font-weight:600;font-size:13px;min-height:44px}
+#pb .lg button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--accs)}
+#pb .lg i{font-style:normal;width:24px;height:24px;border-radius:50%;background:#2f63a6;color:#fff;font-size:12px;display:grid;place-items:center}
+#pb .lg small{color:var(--mut);font-weight:500}
+@media(max-width:600px){.pk .c img{display:none}.pk .c{top:40px;font-size:12px}}
+#mini .mb{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#f4f1ec}
+#mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#mini .mb svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+#mini .dot{cursor:pointer}
+body.t-plan #mini .mb{cursor:crosshair;outline:2px solid #7fb0ef}
+#bSheet{display:none;right:14px;bottom:14px}
+#coach{left:50%;bottom:86px;transform:translateX(-50%);width:min(420px,calc(100% - 28px));background:#fff;color:#1c1b19;border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px}
+#coach b{display:block;font-size:16px;margin-bottom:6px}
+#coach ul{margin:0 0 12px;padding-left:18px}
+#coach li{margin:3px 0}
+@media(max-width:900px){
+ #app{grid-template-columns:1fr}
+ #bSheet{display:inline-flex}
+ #views{max-width:calc(100% - 28px);bottom:70px}
+ #mini{width:132px;bottom:128px;padding:6px}
+ #mini .mh{display:none}
+ #bFull,#bReset{display:none!important}
+ #ttl h1{font-size:19px}
+ #ttl{max-width:56%}
+ #card{top:auto;bottom:140px}
+ #coach{bottom:132px}
+}
+@media(max-width:900px){body.editing .hs .lb{opacity:0}body.editing .hs:hover .lb{opacity:1}}
+@media(max-width:560px){#views b{display:none}#views button{padding:4px}#views img{width:52px;height:36px}#cmpCtl span{display:none}}
+</style>
+</main>
+<aside id="panel" aria-label="Panel"></aside>
+</div>
+<style>
+#panel{background:var(--pan);border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+#panel>*,.ed>*{flex:none}
+.tabs{display:flex;gap:4px;padding:12px 16px 0;position:sticky;top:0;background:var(--pan);z-index:2;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:none;padding:10px 7px 12px;font-weight:600;font-size:13.5px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.tabs button i{font-style:normal;font-size:11px;background:var(--soft);border-radius:99px;padding:1px 7px;margin-left:4px;color:var(--mut)}
+.pin{padding:20px 22px 8px}
+.pin small,.lbl{color:var(--mut);font-size:12px;font-weight:600}
+.pin h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:30px;line-height:1.1;margin:4px 0}
+.pin p{margin:0;color:var(--mut);font-size:14px}
+.sec{padding:14px 22px 18px;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0}
+.sec h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.sec h3 span{color:var(--mut);font-weight:500;font-size:13px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{position:relative;border:1.5px solid var(--line);border-radius:14px;padding:6px 6px 10px;background:var(--pan);cursor:pointer;transition:border-color .2s}
+.opt:hover{border-color:var(--mut)}
+.opt.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accs)}
+.opt img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;background:var(--soft);display:block}
+.opt b{display:block;font-size:13.5px;font-weight:600;margin:8px 4px 0;line-height:1.25}
+.opt small{display:block;color:var(--mut);font-size:12px;margin:2px 4px 0;line-height:1.35}
+.opt .pr{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:600;font-size:13px;margin:5px 4px 0}
+.opt .pr a{font-size:12px;font-weight:600}
+.opt .ck{position:absolute;top:10px;left:10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:none;place-items:center}
+.opt.on .ck{display:grid}
+.opt .ck svg{width:14px;height:14px;stroke-width:2.6}
+.fav{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1c1b19;display:grid;place-items:center}
+.fav.on{color:#c2413a}.fav.on svg{fill:currentColor}
+.mut{color:var(--mut);font-size:14px;margin:0}
+.sum{background:var(--soft)}
+.sum ul{list-style:none;margin:0 0 12px;padding:0}
+.sum li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sum li span:first-child{color:var(--mut)}
+.sum li b{font-weight:600;text-align:right}
+.sum li.fx span:first-child::before{content:"Fijo · ";color:var(--mut)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 14px}
+.tot strong{font-size:26px;font-weight:600}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--pan);padding:0 16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dan{color:var(--dan)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.brow{display:flex;gap:8px;flex-wrap:wrap}
+.brow .btn{flex:1 1 auto}
+.msg{font-size:13px;color:var(--mut);margin:10px 0 0;min-height:1em}
+textarea.note{display:block;width:100%;min-height:70px;margin:0 0 12px;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:9px 11px;font-size:16px;resize:vertical}
+.look{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px;background:var(--pan)}
+.look img{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;background:var(--soft)}
+.look .lb2{padding:12px 14px 14px}
+.look h4{margin:0 0 2px;font-size:16px}
+.look p{margin:0 0 8px;color:var(--mut);font-size:13.5px}
+.look ul{margin:0 0 10px;padding:0;list-style:none;font-size:13px}
+.look li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.look li span{color:var(--mut)}
+.look .lt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-weight:600}
+.look.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accs)}
+.upd{position:relative;padding:0 0 22px 22px;border-left:2px solid var(--line);margin-left:6px}
+.upd::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--acc);border:2px solid var(--pan)}
+.upd time{font-size:12px;font-weight:600;color:var(--acc)}
+.upd h4{margin:2px 0 4px;font-size:16px}
+.upd p{margin:0 0 10px;font-size:14px;color:var(--mut);white-space:pre-line}
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ph button{border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--soft);aspect-ratio:1;position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;display:grid;place-items:center}
+.ph .rm svg{width:14px;height:14px}
+.empty{padding:26px 22px;color:var(--mut);font-size:14px}
+@media(max-width:900px){
+ #panel{position:fixed;left:0;right:0;bottom:0;max-height:58dvh;z-index:30;border:0;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .32s ease;box-shadow:0 -20px 60px rgba(0,0,0,.35)}
+ body.sheet #panel{transform:none}
+ body.editing #panel{max-height:66dvh}
+ .pin{padding-top:12px}.pin h2{font-size:23px}.pin>p{display:none}
+ .grab{display:block!important}
+}
+.grab{display:none;margin:8px auto 0;width:44px;height:5px;border-radius:9px;background:var(--line);border:0;padding:0;flex:none}
+.ed label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 10px}
+.ed input[type=text],.ed input[type=number],.ed input[type=date],.ed input[type=url],.ed textarea,.ed select{display:block;width:100%;margin-top:4px;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:9px 11px;font-size:16px;font-weight:500;color:var(--ink)}
+.ed textarea{min-height:76px;resize:vertical}
+.ed input[type=range]{width:100%}
+.seg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;border-radius:9px;min-height:48px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut)}
+.seg button.on{background:var(--pan);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.hint{font-size:13px;color:var(--mut);background:var(--accs);border-radius:10px;padding:9px 11px;margin:10px 0 0}
+.orow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.orow img{width:64px;height:48px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.orow input{margin:0!important;padding:7px 9px!important}
+.vlist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.vrow{display:flex;align-items:center;gap:6px}
+.vrow>button:first-child{flex:1;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:5px;text-align:left}
+.vrow>button.on{border-color:var(--acc)}
+.vrow img{width:56px;height:38px;object-fit:cover;border-radius:6px}
+.ib{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--pan);display:grid;place-items:center;flex:none;padding:0}
+.ib:disabled{opacity:.35}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 100px 36px;gap:6px;margin-bottom:6px;align-items:center}
+.frow input{margin:0!important}
+.save{position:sticky;bottom:0;margin-top:auto;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px 10px 22px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2}
+.save .brow{flex-wrap:nowrap}
+.cli{padding:12px 0;border-top:1px solid var(--line)}
+.cli pre{white-space:pre-wrap;font:13px/1.45 Manrope,sans-serif;margin:6px 0 8px;color:var(--mut)}
+.cli q{display:block;font-size:13.5px;background:var(--soft);border-radius:8px;padding:8px 10px;margin:0 0 8px}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#1c1b19;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:80;transition:transform .3s;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#toast.on{transform:translate(-50%,0)}
+.demo{font-size:12px;color:var(--mut);padding:0 22px 12px;margin:0}
+#lb{position:fixed;inset:0;z-index:70;background:rgba(12,12,11,.97);display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#fff}
+#lb header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px}
+#lb header span{font-size:14px;color:#cfc8bd}
+#lb figure{margin:0;display:flex;align-items:center;justify-content:center;padding:0 64px;min-height:0;height:100%;overflow:hidden}
+#lb img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:6px;display:block}
+#lb .nv{position:absolute;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+#lb .pv{left:10px}#lb .nx{right:10px}
+#lb footer{padding:12px 20px 18px;font-size:14px;text-align:center;color:#e9e4dc}
+@media(max-width:600px){#lb figure{padding:0 8px}}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="lb" hidden role="dialog" aria-label="Fotos"></div>
+<div id="pb" hidden role="dialog" aria-label="Plano"></div>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="jfile" accept="application/json,.json" hidden>
+<script>
+{
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(+n||0);
+const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+const safeLink=u=>/^https:\/\//i.test(String(u||'').trim())?String(u).trim():'';
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fdate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return s||'';return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})};
+const slug=s=>String(s||'proyecto').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'proyecto';
+const I={
+play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
+pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+cmp:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></svg>',
+reset:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>',
+full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+sl:'<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+move:'<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
+box:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 3"/></svg>',
+lasso:'<svg viewBox="0 0 24 24"><path d="M5 17L4 8l7-4 9 5-3 9z" stroke-dasharray="3 2.5"/><circle cx="5" cy="17" r="1.6"/></svg>',
+map:'<svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+lr:'<svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg>',
+check:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+down:'<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+undo:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+redo:'<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
+dl:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+left:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+right:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+ext:'<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+};
+const toastEl=$('#toast');let tT;
+function toast(m,ms=2800){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastEl.classList.remove('on'),ms)}
+
+/* ================= imágenes de demostración ================= */
+const DW=1400,DH=900;
+function shade(h,a){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.round(a<0?v*(1+a):v+(255-v)*a);return `rgb(${f(r)},${f(g)},${f(b)})`}
+function rr(c,x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill()}
+function rnd(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647}
+function drawPlan(c){
+  c.fillStyle='#f6f3ee';c.fillRect(0,0,600,400);
+  c.strokeStyle='#2b2926';c.lineWidth=8;c.strokeRect(30,30,540,340);
+  c.fillStyle='#f6f3ee';c.fillRect(42,24,56,14);c.strokeStyle='#9a948b';c.lineWidth=2;c.beginPath();c.arc(42,34,56,0,Math.PI/2);c.stroke();
+  c.strokeStyle='#8aa6c4';c.lineWidth=8;c.beginPath();c.moveTo(570,90);c.lineTo(570,340);c.stroke();c.beginPath();c.moveTo(110,370);c.lineTo(530,370);c.stroke();
+  rr(c,170,38,280,20,3,'#c9a77c');rr(c,250,34,110,6,2,'#2b2926');
+  rr(c,470,38,92,30,2,'#d7c9b5');
+  rr(c,470,88,52,46,12,'#e6dccb');
+  rr(c,75,160,160,80,10,'#c9a77c');for(const[x,y]of[[85,140],[135,140],[185,140],[85,244],[135,244],[185,244]])rr(c,x,y,34,16,6,'#8c9473');
+  rr(c,375,280,170,52,10,'#e2d7c6');rr(c,505,180,40,152,10,'#e2d7c6');
+  rr(c,395,200,80,50,4,'#8a6648');
+  c.fillStyle='#6b655d';c.font='600 16px Manrope, sans-serif';c.fillText('Comedor',110,125);c.fillText('Salón',380,150);
+  c.font='500 12px Manrope, sans-serif';c.fillStyle='#9a948b';c.fillText('Esquema orientativo',44,358);
+}
+const demoCache={};
+const DEMO={'plan':['plan']};
+function demoURL(k){
+  if(demoCache[k])return demoCache[k];
+  const d=DEMO[k];if(!d)return '';
+  const cv=document.createElement('canvas');
+  if(d[0]==='plan'){cv.width=600;cv.height=400;drawPlan(cv.getContext('2d'))}
+  return demoCache[k]=cv.toDataURL('image/jpeg',.88);
+}
+const R=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+function demoProject(){
+  return {v:2,title:'Salón · Comedor residencial',studio:'Recorrido virtual · Interiorismo',demo:true,plan:'demo:plan',
+  views:[
+   {id:'v0',name:'Salón comedor 360°',short:'360°',base:'r/pano-salon.jpg',pano:true,yaw0:8,plan:{x:.5,y:.56,a:-90},zones:[],
+    hs:[
+     {id:'p1',t:'go',x:53.2,y:47,title:'Ver alzado TV',to:'v3'},
+     {id:'p2',t:'go',x:23,y:57,title:'Ver detalle del comedor',to:'v2'},
+     {id:'p3',t:'go',x:86,y:62,title:'Ver detalle del salón',to:'v1'},
+     {id:'p4',t:'info',x:21.7,y:44,cat:'Iluminación',title:'Lámpara de lino de doble pantalla',desc:'Colgante textil centrado sobre la mesa del comedor, con luz cálida y difusa.',tags:['Lino','Ø 60 cm']},
+     {id:'p5',t:'info',x:40.2,y:46,cat:'Arte',title:'Lienzo abstracto terroso',desc:'Paisaje abstracto en tonos tierra y verde que conecta con la tapicería de las sillas.',tags:['Lienzo','Marco de madera']},
+     {id:'p6',t:'info',x:63.7,y:55,cat:'Mobiliario tapizado',title:'Butaca de lectura con reposapiés',desc:'Rincón de lectura junto a la ventana, en tejido bouclé arena.',tags:['Bouclé','Giratoria']},
+     {id:'p7',t:'info',x:44,y:63,cat:'Carpintería',title:'Mueble bajo volado en roble',desc:'Bancada a medida a lo largo de toda la pared, con luz perimetral en el trasdosado.',tags:['Roble natural','LED 2700K']}]},
+   {id:'v1',name:'Salón y zona de estar',short:'Salón',base:'r/base_salon.jpg',plan:{x:.45,y:.66,a:-10},
+    zones:[{id:'z1',name:'Sofá',pts:[[62.5,59],[75,58.5],[82,61.5],[93,63.5],[95.5,92],[74,93],[69,84],[66,79],[62.5,72]],f:4,opts:[
+      {id:'o1',name:'Lino crudo',mat:'Rinconera modular · lino lavado',price:2390,lead:'5 semanas',src:null},
+      {id:'o2',name:'Verde salvia',mat:'Lino lavado',price:2490,lead:'6 semanas',src:'r/sofa-salvia.jpg'},
+      {id:'o3',name:'Gris piedra',mat:'Tejido técnico antimanchas',price:2290,lead:'En stock',src:'r/sofa-piedra.jpg'},
+      {id:'o4',name:'Terracota suave',mat:'Chenilla de algodón',price:2590,lead:'7 semanas',src:'r/sofa-terracota.jpg'}]}],
+    hs:[
+     {id:'h1',t:'go',x:8,y:44,title:'Ir al comedor',to:'v2'},
+     {id:'h20',t:'go',x:46,y:12,title:'Volver a la vista 360°',to:'v0'},
+     {id:'h2',t:'go',x:16,y:52,title:'Ver alzado TV',to:'v3'},
+     {id:'h3',t:'info',x:80,y:66,cat:'Mobiliario tapizado',title:'Sofá modular en lino crudo',desc:'Rinconera de líneas limpias con cojines sueltos, sobre alfombra vintage lavada y mesa de centro en nogal. Prueba otras tapicerías desde el panel.',tags:['Lino lavado','Nogal','Visillo 2700K']},
+     {id:'h4',t:'info',x:10,y:80,cat:'Carpintería',title:'Mueble bajo en roble natural',desc:'Bancada volada a lo largo de la pared de la televisión, en chapa de roble natural.',tags:['Roble natural','Volado']},
+     {id:'h5',t:'info',x:72,y:38,cat:'Iluminación',title:'Hornacina con luz cálida',desc:'Baldas de madera con tira LED oculta y luz de cornisa sobre las cortinas.',tags:['LED 2700K']}]},
+   {id:'v2',name:'Zona de comedor y acceso',short:'Comedor',base:'r/comedor-a.jpg',plan:{x:.66,y:.42,a:185},
+    zones:[{id:'z2',name:'Sillas de comedor',pts:[[24.5,60],[72.5,60],[72.5,99.5],[24.5,99.5]],f:6,opts:[
+      {id:'o5',name:'Silla de respaldo abierto',mat:'6 sillas · tapizado verde oliva · patas de acero negro',price:1290,lead:'4 semanas',src:null},
+      {id:'o6',name:'Butaca envolvente',mat:'6 butacas · tapizado verde oliva · patas de acero negro',price:1680,lead:'6 semanas',src:'r/comedor-b.jpg'}]}],
+    hs:[
+     {id:'h6',t:'go',x:6,y:60,title:'Volver al salón',to:'v1'},
+     {id:'h21',t:'go',x:62,y:12,title:'Volver a la vista 360°',to:'v0'},
+     {id:'h7',t:'go',x:94,y:70,title:'Ver alzado TV',to:'v3'},
+     {id:'h8',t:'info',x:56,y:62,cat:'Comedor',title:'Mesa de roble y sillas tapizadas',desc:'Mesa de roble con canto redondeado y patas cónicas. Compara los dos modelos de silla desde el panel.',tags:['Roble','Tapizado verde oliva']},
+     {id:'h14',t:'info',x:47,y:42,cat:'Iluminación',title:'Lámpara de lino de doble pantalla',desc:'Colgante textil sobre el eje de la mesa, con luz cálida y difusa.',tags:['Lino','Ø 60 cm']},
+     {id:'h9',t:'info',x:76,y:46,cat:'Carpintería',title:'Puertas dobles lacadas',desc:'Puertas acristaladas lacadas en blanco con vidrio translúcido y tirador de acero.',tags:['Lacado','Vidrio translúcido']}]},
+   {id:'v3',name:'Alzado frontal mueble TV',short:'Alzado TV',base:'r/base_alzado.jpg',plan:{x:.52,y:.78,a:-90},
+    zones:[{id:'z3',name:'Mueble TV',pts:[[27,70.5],[82,70.5],[82,80],[27,80]],f:3,opts:[
+      {id:'o9',name:'Roble natural',mat:'Chapa de roble · 5,4 m',price:1950,lead:'5 semanas',src:null},
+      {id:'o10',name:'Nogal',mat:'Chapa de nogal · 5,4 m',price:2250,lead:'6 semanas',src:'r/mueble-nogal.jpg'},
+      {id:'o11',name:'Lacado blanco roto',mat:'Lacado mate · 5,4 m',price:2100,lead:'5 semanas',src:'r/mueble-lacado.jpg'},
+      {id:'o12',name:'Roble ahumado',mat:'Chapa de roble ahumado · 5,4 m',price:2150,lead:'6 semanas',src:'r/mueble-ahumado.jpg'}]}],
+    hs:[
+     {id:'h10',t:'go',x:6,y:56,title:'Ir al comedor',to:'v2'},
+     {id:'h22',t:'go',x:50,y:12,title:'Volver a la vista 360°',to:'v0'},
+     {id:'h11',t:'go',x:90,y:56,title:'Ir al salón',to:'v1'},
+     {id:'h12',t:'info',x:62,y:28,cat:'Revestimientos',title:'Trasdosado flotante con luz perimetral',desc:'Paño de pladur separado de la pared con tira LED perimetral que lo hace flotar y enmarca la televisión.',tags:['Pladur','LED perimetral']},
+     {id:'h13',t:'info',x:31,y:34,cat:'Arte',title:'Díptico abstracto terroso',desc:'Dos lienzos de paisaje abstracto en tonos tierra y verde, con marco fino de madera.',tags:['Díptico','Marco de madera']}]}],
+  looks:[
+   {id:'l1',name:'Natural',desc:'La propuesta original: sofá de lino crudo, sillas de respaldo abierto y roble natural.',sel:{}},
+   {id:'l2',name:'Cálida',desc:'Más calidez: sofá terracota suave, butacas envolventes y mueble en nogal.',sel:{z1:'o4',z2:'o6',z3:'o10'}},
+   {id:'l3',name:'Contraste',desc:'Más contemporánea: sofá gris piedra, sillas de respaldo abierto y lacado blanco.',sel:{z1:'o3',z2:'o5',z3:'o11'}}],
+  fixed:[{id:'f1',name:'Carpintería a medida y hornacinas',price:3200},{id:'f2',name:'Trasdosado e iluminación LED',price:1450},{id:'f3',name:'Pintura y alisado de paredes',price:1600}],
+  updates:[{id:'u1',date:'2026-12-16',title:'Propuesta de diseño',text:'Primeras vistas del salón comedor. Revisa las opciones de tapicería y acabados y envíanos tu selección.',imgs:['r/base_salon.jpg','r/comedor-a.jpg','r/comedor-b.jpg','r/base_alzado.jpg']}]};
+}
+function migrate(p){
+  p.views=Array.isArray(p.views)?p.views:[];
+  for(const v of p.views){v.zones=v.zones||[];v.hs=v.hs||[];for(const z of v.zones){if(!Array.isArray(z.pts)||z.pts.length<3)z.pts=R(+z.x||0,+z.y||0,+z.w||10,+z.h||10);delete z.x;delete z.y;delete z.w;delete z.h;z.opts=z.opts?.length?z.opts:[{id:uid(),name:'Actual',src:null,price:0}]}}
+  p.looks=p.looks||[];p.fixed=p.fixed||[];p.updates=p.updates||[];return p;
+}
+
+/* ================= estado ================= */
+let P=migrate(demoProject()),vi=0,sel={},fav=new Set(),note='',preview=null;
+let editing=false,tool='move',pick=null,draft=null,etab='scene',ctab='opts',loaded=false,dirty=false;
+let db=null,assets=null,user=null,downloads=null,canEdit=false,meId=null;
+let showPts=true,tour=false,cmp=false,cmpX=.5,cmpWith='orig';
+let s=1,tx=0,ty=0,iw=DW,ih=DH,composeId=0,drawnOnce=false,userZoomed=false;
+try{const L=JSON.parse(localStorage.getItem('iv-sel')||'{}');sel=L.sel||{};fav=new Set(L.fav||[]);note=L.note||''}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('iv-sel',JSON.stringify({sel,fav:[...fav],note}))}catch(e){}};
+const V=()=>P.views[vi]||P.views[0];
+const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):k;
+const optIn=(z,sm)=>z.opts.find(o=>o.id===sm?.[z.id])||z.opts[0];
+const curSel=()=>preview||sel;
+const bbox=z=>{const xs=z.pts.map(p=>p[0]),ys=z.pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}};
+const allZones=()=>P.views.flatMap(v=>v.zones.map(z=>[v,z]));
+const totalOf=sm=>allZones().reduce((t,[,z])=>t+(+optIn(z,sm)?.price||0),0)+P.fixed.reduce((t,f)=>t+(+f.price||0),0);
+const matchLook=()=>P.looks.find(l=>allZones().every(([,z])=>optIn(z,l.sel).id===optIn(z,sel).id));
+
+/* historial (deshacer / rehacer) */
+let hist=[],fut=[],cur=JSON.stringify(P),lastKey='',lastT=0;
+function resetHist(){hist=[];fut=[];cur=JSON.stringify(P);updUndo()}
+function touch(key=''){
+  const now=JSON.stringify(P);if(now===cur)return;
+  if(!(key&&key===lastKey&&Date.now()-lastT<900)){hist.push(cur);if(hist.length>80)hist.shift()}
+  fut=[];cur=now;lastKey=key;lastT=Date.now();
+  dirty=true;if(P.demo){P.demo=false;cur=JSON.stringify(P)}setSave('Cambios sin guardar');clearTimeout(saveT);saveT=setTimeout(save,900);updUndo();
+}
+function undo(redo){const from=redo?fut:hist,to=redo?hist:fut;if(!from.length)return;to.push(cur);cur=from.pop();P=migrate(JSON.parse(cur));if(vi>=P.views.length)vi=0;pick=null;draft=null;dirty=true;clearTimeout(saveT);saveT=setTimeout(save,600);
+  $('#pname').textContent=P.title;$('#vname').textContent=V().name;renderViews();renderOv();renderPanel();drawMini();compose(false);toast(redo?'Rehecho':'Deshecho',1200)}
+function updUndo(){const u=$('#bUndo'),r=$('#bRedo');if(u)u.disabled=!hist.length;if(r)r.disabled=!fut.length}
+
+/* ================= carga y composición ================= */
+const imgCache=new Map();
+function loadImg(k){
+  const u=srcURL(k);if(!u)return Promise.reject(new Error('sin imagen'));
+  if(!imgCache.has(u))imgCache.set(u,new Promise((res,rej)=>{const im=new Image();im.decoding='async';im.onload=()=>res(im);im.onerror=()=>{imgCache.delete(u);rej(new Error('no carga'))};im.src=u}));
+  return imgCache.get(u);
+}
+const MAXW=2400;
+const tmpC=document.createElement('canvas'),mskC=document.createElement('canvas');
+async function prepare(v,sm){
+  const base=await loadImg(v.base);
+  const K=Math.min(1,(v.pano?4096:MAXW)/base.naturalWidth),W=Math.round(base.naturalWidth*K),H=Math.round(base.naturalHeight*K);
+  const layers=[];
+  for(const z of v.zones){const o=optIn(z,sm);if(o?.src){try{layers.push([z,await loadImg(o.src)])}catch(e){}}}
+  return{W,H,draw(target){
+    if(target.width!==W||target.height!==H){target.width=W;target.height=H}
+    const x=target.getContext('2d');x.globalCompositeOperation='source-over';x.drawImage(base,0,0,W,H);
+    if(!layers.length)return;
+    for(const c of[tmpC,mskC])if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+    const tc=tmpC.getContext('2d'),mc=mskC.getContext('2d');
+    for(const[z,im]of layers){
+      const f=(z.f??12)*W/1400,off=W*4,path=new Path2D();
+      z.pts.forEach((p,i)=>{const px=p[0]/100*W,py=p[1]/100*H;i?path.lineTo(px,py):path.moveTo(px,py)});path.closePath();
+      mc.setTransform(1,0,0,1,0,0);mc.clearRect(0,0,W,H);mc.save();mc.fillStyle='#000';
+      if(f>.5){mc.shadowColor='#000';mc.shadowBlur=f;mc.shadowOffsetX=off;mc.translate(-off,0)}
+      mc.fill(path);mc.restore();
+      tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.drawImage(im,0,0,W,H);
+      tc.globalCompositeOperation='destination-in';tc.drawImage(mskC,0,0);
+      x.drawImage(tmpC,0,0);
+    }
+  }};
+}
+const stage=$('#stage'),world=$('#world'),cv=$('#cv'),fade=$('#fade'),orig=$('#orig'),ov=$('#ov'),panel=$('#panel');
+async function compose(fadeIn){
+  const v=V(),id=++composeId;let main,cmpP=null;
+  try{main=await prepare(v,curSel());if(cmp)cmpP=await prepare(v,cmpWith==='orig'?{}:P.looks.find(l=>l.id===cmpWith)?.sel||{})}
+  catch(e){if(id===composeId){$('#load').hidden=false;$('#load').textContent='No se pudo cargar la imagen de esta vista'}return}
+  if(id!==composeId)return;
+  if(v.pano){
+    const first=!srcA||main.W!==SW||main.H!==SH;
+    if(fadeIn&&!first&&pano.width){panoF.width=pano.width;panoF.height=pano.height;panoF.getContext('2d').drawImage(pano,0,0);panoF.style.transition='none';panoF.style.opacity=1}
+    main.draw(cv);SW=main.W;SH=main.H;srcA=grabSrc(cv);
+    if(cmpP){cmpP.draw(orig);srcB=grabSrc(orig)}else srcB=null;
+    $('#load').hidden=true;
+    if(first)resetView();else renderPano(1);
+    if(fadeIn&&!first){void panoF.offsetWidth;panoF.style.transition='';requestAnimationFrame(()=>{panoF.style.opacity=0})}
+    return;
+  }
+  const sizeChanged=main.W!==iw||main.H!==ih||!drawnOnce;drawnOnce=true;
+  if(fadeIn&&!sizeChanged){fade.width=cv.width;fade.height=cv.height;fade.getContext('2d').drawImage(cv,0,0);fade.style.transition='none';fade.style.opacity=1}else fade.style.opacity=0;
+  iw=main.W;ih=main.H;main.draw(cv);
+  if(cmpP)cmpP.draw(orig);else{orig.width=1;orig.height=1}
+  $('#load').hidden=true;
+  if(sizeChanged)resetView();
+  if(fadeIn){void fade.offsetWidth;fade.style.transition='';requestAnimationFrame(()=>{fade.style.opacity=0})}
+  layout();
+}
+let prevT;
+function setPreview(sm){clearTimeout(prevT);prevT=setTimeout(()=>{preview=sm;compose(true)},sm?40:120)}
+async function preloadAll(){
+  const list=[];for(const v of[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of z.opts)if(o.src)list.push(o.src)}
+  for(const k of list){try{await loadImg(k)}catch(e){}await new Promise(r=>setTimeout(r,30))}
+}
+
+/* ================= cámara ================= */
+const coverS=()=>Math.max(stage.clientWidth/iw,stage.clientHeight/ih);
+const sheetH=()=>document.body.classList.contains('sheet')&&innerWidth<=900?panel.offsetHeight:0;
+const containS=()=>Math.min(stage.clientWidth/iw,Math.max(120,stage.clientHeight-sheetH())/ih);
+function clampPan(){const W=stage.clientWidth,vis=Math.max(120,stage.clientHeight-sheetH()),w=iw*s,h=ih*s;tx=w<=W?(W-w)/2:clampN(tx,W-w,0);ty=h<=vis?(vis-h)/2:clampN(ty,vis-h,0)}
+function layout(){if(isPano()){placeCmp();return}clampPan();world.style.width=iw*s+'px';world.style.height=ih*s+'px';world.style.transform=`translate(${tx}px,${ty}px)`;placeCmp()}
+function resetView(){if(isPano()){yaw=V().yaw0??0;pitch=0;fov=stage.clientWidth<stage.clientHeight?100:92;renderPano(1);return}s=editing?containS():coverS();tx=(stage.clientWidth-iw*s)/2;ty=(stage.clientHeight-ih*s)/2;layout()}
+function zoomAt(px,py,ns){ns=clampN(ns,containS(),coverS()*4);tx=px-(px-tx)*ns/s;ty=py-(py-ty)*ns/s;s=ns;layout()}
+new ResizeObserver(()=>{if(isPano()){renderPano(1);return}if(!userZoomed||s<containS())s=editing?containS():coverS();layout();drawMini()}).observe(stage);
+function focusZone(zid){
+  const z=V().zones.find(q=>q.id===zid);if(!z)return;const b=bbox(z);
+  if(isPano()){glideTo((b.x+b.w/2)*3.6-180,clampN(90-(b.y+b.h/2)*1.8,-60,60));return}
+  const W=stage.clientWidth,H=Math.max(120,stage.clientHeight-sheetH());
+  tx=W/2-(b.x+b.w/2)/100*iw*s;ty=H/2-(b.y+b.h/2)/100*ih*s;
+  world.classList.add('glide');layout();setTimeout(()=>world.classList.remove('glide'),500);
+}
+
+
+/* ================= vista 360° (proyección propia, sin WebGL) ================= */
+const isPano=()=>!!V()?.pano;
+const pano=$('#pano'),panoF=$('#panoFade'),pov=$('#pov');
+let yaw=0,pitch=0,fov=80,srcA=null,srcB=null,SW=0,SH=0,panoIdleT,glideRaf=0,hlZone=null,miniT=0;
+const RAD=Math.PI/180;
+function grabSrc(c){const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height);return new Uint32Array(d.data.buffer)}
+function drawPanoInto(ctx,W,H,yawD,pitchD,fovD,A,B,split,sw,sh){
+  const img=ctx.createImageData(W,H),out=new Uint32Array(img.data.buffer);
+  const f=(W/2)/Math.tan(fovD*RAD/2),cy=Math.cos(yawD*RAD),sy=Math.sin(yawD*RAD),cp=Math.cos(pitchD*RAD),sp=Math.sin(pitchD*RAD);
+  const iu=sw/(2*Math.PI),iv=sh/Math.PI,hw=W/2,hh=H/2,nad=-78*RAD,ring=-76.5*RAD,NAD=0xff25272a,RING=0xffd9e1e6,PI=Math.PI,HP=Math.PI/2;
+  for(let j=0;j<H;j++){
+    const y=hh-j,y1=y*cp+f*sp,zc=-y*sp+f*cp;let o=j*W;
+    for(let i=0;i<W;i++,o++){
+      const x=i-hw,X=x*cy+zc*sy,Z=-x*sy+zc*cy,lat=Math.atan2(y1,Math.sqrt(X*X+Z*Z));
+      if(lat<ring){out[o]=lat<nad?NAD:RING;continue}
+      let u=((Math.atan2(X,Z)+PI)*iu)|0,v=((HP-lat)*iv)|0;
+      if(u>=sw)u=sw-1;if(v>=sh)v=sh-1;
+      out[o]=(B!==null&&i<split?B:A)[v*sw+u];
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+function renderPano(q=1){
+  if(!isPano()||!srcA)return;
+  const r=Math.min(devicePixelRatio||1,1.25)*q,W=Math.max(2,Math.round(stage.clientWidth*r)),H=Math.max(2,Math.round(stage.clientHeight*r));
+  if(pano.width!==W||pano.height!==H){pano.width=W;pano.height=H}
+  drawPanoInto(pano.getContext('2d'),W,H,yaw,pitch,fov,srcA,cmp?srcB:null,Math.round(cmpX*W),SW,SH);
+  placePano();
+  if(q<1){clearTimeout(panoIdleT);panoIdleT=setTimeout(()=>renderPano(1),160)}
+  else{const n=performance.now();if(n-miniT>120){miniT=n;drawMini()}}
+}
+function panoXY(px,py){
+  const w=stage.clientWidth,hgt=stage.clientHeight,lon=(px/100-.5)*2*Math.PI,lat=(.5-py/100)*Math.PI;
+  const dx=Math.cos(lat)*Math.sin(lon),dy=Math.sin(lat),dz=Math.cos(lat)*Math.cos(lon);
+  const cy=Math.cos(yaw*RAD),sy=Math.sin(yaw*RAD),cp=Math.cos(pitch*RAD),sp=Math.sin(pitch*RAD);
+  const x1=dx*cy-dz*sy,z1=dx*sy+dz*cy,y2=dy*cp-z1*sp,z2=dy*sp+z1*cp;
+  if(z2<=.02)return null;const f=(w/2)/Math.tan(fov*RAD/2);return[w/2+x1/z2*f,hgt/2-y2/z2*f];
+}
+function panoPct(cx,cy0){
+  const r=stage.getBoundingClientRect(),x=cx-r.left-r.width/2,y=r.height/2-(cy0-r.top),f=(r.width/2)/Math.tan(fov*RAD/2);
+  const cy=Math.cos(yaw*RAD),sy=Math.sin(yaw*RAD),cp=Math.cos(pitch*RAD),sp=Math.sin(pitch*RAD);
+  const y1=y*cp+f*sp,zc=-y*sp+f*cp,X=x*cy+zc*sy,Z=-x*sy+zc*cy;
+  const lon=Math.atan2(X,Z),lat=Math.atan2(y1,Math.hypot(X,Z));
+  return[+clampN((lon/Math.PI/2+.5)*100,0,100).toFixed(2),+clampN((.5-lat/Math.PI)*100,0,100).toFixed(2)];
+}
+function panoPath(ptsA,closed=true){
+  let d='',pen=false;const n=ptsA.length,seg=closed?n:n-1;
+  for(let i=0;i<seg;i++){const a=ptsA[i],b=ptsA[(i+1)%n];for(let k=0;k<=8;k++){const t=k/8,q=panoXY(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);if(!q){pen=false;continue}d+=(pen?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1);pen=true}}
+  return d;
+}
+function renderPanoOv(){
+  const v=V();let h='<svg class="pzs">';
+  if(editing){for(const z of v.zones)h+=`<path class="pz${pick?.id===z.id?' sel':''}" data-z="${z.id}"/>`;if(draft?.length)h+='<path class="pd"/>'}
+  else h+='<path class="phl"/>';
+  h+='</svg>';
+  if(editing){
+    for(const z of v.zones){const b=bbox(z);h+=`<span class="zl" data-px="${b.x}" data-py="${b.y}">${esc(z.name)}</span>`}
+    const z=pick?.k==='zone'&&v.zones.find(q=>q.id===pick.id);
+    if(z)z.pts.forEach((p,i)=>{const q=z.pts[(i+1)%z.pts.length];h+=`<i class="vx" data-vx="${i}" data-px="${p[0]}" data-py="${p[1]}" title="Arrastra; doble clic para borrar"></i><i class="mp" data-mp="${i}" data-px="${(p[0]+q[0])/2}" data-py="${(p[1]+q[1])/2}"></i>`});
+    if(draft)draft.forEach((p,i)=>{h+=`<i class="dr${i?'':' first'}" data-px="${p[0]}" data-py="${p[1]}"></i>`});
+  }else for(const z of v.zones)if(z.opts.length>1){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" data-px="${b.x+b.w/2}" data-py="${b.y+b.h/2}">${I.sl}${esc(z.name)}<i>${z.opts.length}</i></button>`}
+  for(const p of v.hs)h+=`<div class="hs ${p.t==='go'?'go':''}${editing&&pick?.id===p.id?' sel':''}" data-h="${p.id}" data-px="${p.x}" data-py="${p.y}"><button class="d" aria-label="${esc(p.title)}">${p.t==='go'?I.arrow:I.plus}</button><span class="lb">${esc(p.title)}</span></div>`;
+  pov.innerHTML=h;placePano();
+}
+function placePano(){
+  if(!isPano())return;const v=V();
+  pov.querySelectorAll('[data-px]').forEach(el=>{const q=panoXY(+el.dataset.px,+el.dataset.py);if(!q){el.style.display='none';return}el.style.display='';el.style.left=q[0]+'px';el.style.top=q[1]+'px'});
+  pov.querySelectorAll('path.pz').forEach(pa=>{const z=v.zones.find(q=>q.id===pa.dataset.z);if(z)pa.setAttribute('d',panoPath(z.pts))});
+  const pd=pov.querySelector('path.pd');if(pd&&draft)pd.setAttribute('d',panoPath(draft,false));
+  const ph=pov.querySelector('path.phl');if(ph){const z=hlZone&&v.zones.find(q=>q.id===hlZone);ph.setAttribute('d',z?panoPath(z.pts):'')}
+}
+function glideTo(ty2,tp){
+  cancelAnimationFrame(glideRaf);const y0=yaw,p0=pitch,dy=((ty2-y0+540)%360+360)%360-180,t0=performance.now();
+  const st=t=>{const k=Math.min(1,(t-t0)/450),e=k<.5?2*k*k:1-((-2*k+2)**2)/2;yaw=y0+dy*e;pitch=p0+(tp-p0)*e;renderPano(k<1?.5:1);if(k<1)glideRaf=requestAnimationFrame(st)};
+  glideRaf=requestAnimationFrame(st);
+}
+
+/* ================= capas sobre la imagen ================= */
+const ptsAttr=z=>z.pts.map(p=>p.join(',')).join(' ');
+function renderOv(){
+  document.body.classList.toggle('isPano',isPano());
+  if(isPano()){ov.innerHTML='';renderPanoOv();return}
+  pov.innerHTML='';
+  const v=V();let h='';
+  if(editing){
+    h+=`<svg class="zs" viewBox="0 0 100 100" preserveAspectRatio="none">${v.zones.map(z=>`<polygon data-z="${z.id}" class="${pick?.id===z.id?'sel':''}" points="${ptsAttr(z)}"/>`).join('')}${draft?.length?`<polyline points="${draft.map(p=>p.join(',')).join(' ')}"/>`:''}</svg>`;
+    for(const z of v.zones){const b=bbox(z);h+=`<span class="zl" style="left:${b.x}%;top:${b.y}%">${esc(z.name)}</span>`}
+    const z=pick?.k==='zone'&&v.zones.find(q=>q.id===pick.id);
+    if(z){z.pts.forEach((p,i)=>{h+=`<i class="vx" data-vx="${i}" style="left:${p[0]}%;top:${p[1]}%" title="Arrastra; doble clic para borrar"></i>`;const q=z.pts[(i+1)%z.pts.length];h+=`<i class="mp" data-mp="${i}" style="left:${(p[0]+q[0])/2}%;top:${(p[1]+q[1])/2}%" title="Arrastra para añadir un vértice"></i>`})}
+    if(draft)draft.forEach((p,i)=>{h+=`<i class="dr${i?'':' first'}" style="left:${p[0]}%;top:${p[1]}%"></i>`});
+  }else{
+    h+=`<svg class="zs hl" id="hl" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="rgba(0,0,0,.38)" fill-rule="evenodd" d=""/><polygon points="" style="fill:none;stroke:#fff;stroke-dasharray:none;pointer-events:none"/></svg>`;
+    for(const z of v.zones)if(z.opts.length>1){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" style="left:${b.x+b.w/2}%;top:${b.y<15?b.y+b.h*.62:b.y+Math.min(b.h*.18,6)}%">${I.sl}${esc(z.name)}<i>${z.opts.length}</i></button>`}
+  }
+  for(const p of v.hs)h+=`<div class="hs ${p.t==='go'?'go':''}${editing&&pick?.id===p.id?' sel':''}" data-h="${p.id}" style="left:${p.x}%;top:${p.y}%"><button class="d" aria-label="${esc(p.title)}">${p.t==='go'?I.arrow:I.plus}</button><span class="lb">${esc(p.title)}</span></div>`;
+  ov.innerHTML=h;
+}
+const canHover=matchMedia('(hover:hover)').matches;
+function hl(zid){
+  if(isPano()){hlZone=canHover&&!cmp?zid:null;placePano();return}
+  const e=$('#hl');if(!e)return;const z=canHover&&!cmp&&V().zones.find(q=>q.id===zid);
+  if(!z){e.classList.remove('on');return}
+  e.querySelector('path').setAttribute('d',`M-50 -50H150V150H-50Z M${z.pts.map(p=>p.join(' ')).join(' L')}Z`);e.querySelector('polygon').setAttribute('points',ptsAttr(z));e.classList.add('on');
+}
+
+/* ================= ficha, galería y ayuda ================= */
+const card=$('#card');
+function openCard(p){
+  const link=safeLink(p.link);
+  card.innerHTML=`<button class="x" aria-label="Cerrar ficha">${I.x}</button><small>${esc(p.cat||'Detalle')}</small><h2>${esc(p.title)}</h2>${p.desc?`<p>${esc(p.desc)}</p>`:''}${p.tags?.length?`<div class="tags">${p.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${p.price||link?`<div class="cf">${p.price?`<b>${eur(p.price)}</b>`:'<span></span>'}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Ver producto ↗</a>`:''}</div>`:''}`;
+  card.hidden=false;
+}
+card.addEventListener('click',e=>{if(e.target.closest('.x'))card.hidden=true});
+const lb=$('#lb');let lbList=[],lbI=0;
+function openLb(list,i){lbList=list;lbI=i;lb.hidden=false;drawLb();lb.querySelector('.x')?.focus()}
+function drawLb(){const it=lbList[lbI];if(!it)return;
+  lb.innerHTML=`<header><span>${lbI+1} / ${lbList.length}</span><button class="gb x" aria-label="Cerrar">${I.x}</button></header><figure><img alt="${esc(it.cap)}" src="${esc(srcURL(it.src))}"></figure>${lbList.length>1?`<button class="nv pv" aria-label="Anterior">${I.left}</button><button class="nv nx" aria-label="Siguiente">${I.right}</button>`:''}<footer>${esc(it.cap)}</footer>`}
+lb.addEventListener('click',e=>{if(e.target.closest('.x')||e.target===lb||e.target.tagName==='FIGURE'){lb.hidden=true;return}if(e.target.closest('.pv')){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}if(e.target.closest('.nx')){lbI=(lbI+1)%lbList.length;drawLb()}});
+function coach(){
+  let seen=false;try{seen=localStorage.getItem('iv-coach')==='1'}catch(e){}
+  if(seen||editing)return;const c=$('#coach');
+  c.innerHTML=`<b>Cómo usar el visor</b><ul><li>Pulsa una etiqueta ${innerWidth<=900?'':'o pasa el ratón por las opciones '}para probar otro mueble en la imagen.</li><li>Arrastra para mirar alrededor (en la vista 360° puedes girar en todas direcciones)${innerWidth<=900?' y pellizca para acercarte':' y usa la rueda para acercarte'}.</li><li>Cuando lo tengas, envía tu selección al estudio.</li></ul><button class="btn pri sm" data-ok>Entendido</button>`;
+  c.hidden=false;c.querySelector('[data-ok]').onclick=()=>{c.hidden=true;try{localStorage.setItem('iv-coach','1')}catch(e){}};
+}
+
+/* ================= vistas y plano ================= */
+function renderViews(){
+  $('#views').innerHTML=P.views.map((v,i)=>`<button class="${i===vi?'on':''}" data-v="${i}" aria-current="${i===vi}"><img alt="" data-vt="${i}"><span><small>${String(i+1).padStart(2,'0')}</small><b>${esc(v.short||v.name)}</b></span></button>`).join('');
+  P.views.forEach((v,i)=>thumb(v.base,null,180,120).then(u=>{const im=document.querySelector(`[data-vt="${i}"]`);if(im)im.src=u}).catch(()=>{}));
+}
+async function go(i,fadeIt=true){
+  if(i<0||i>=P.views.length)return;
+  vi=i;card.hidden=true;pick=null;draft=null;userZoomed=false;preview=null;
+  $('#vname').textContent=V().name;
+  try{const want='vista-'+(i+1);if(location.hash.slice(1)!==want)location.replace('#'+want)}catch(e){}
+  renderViews();renderOv();renderPanel();drawMini();
+  await compose(fadeIt);resetView();
+  document.querySelector('#views .on')?.scrollIntoView({inline:'nearest',block:'nearest'});
+}
+window.addEventListener('hashchange',()=>{const m=/^#vista-(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==vi)go(+m[1]-1)});
+function cone(v,W,H,r,fill){const x=v.plan.x*W,y=v.plan.y*H,a=((v.plan.a||0)+(v.pano&&v===V()?yaw:0))*Math.PI/180,d=.5;return `<path d="M${x} ${y}L${x+r*Math.cos(a-d)} ${y+r*Math.sin(a-d)}A${r} ${r} 0 0 1 ${x+r*Math.cos(a+d)} ${y+r*Math.sin(a+d)}Z" fill="${fill}"/>`}
+function drawMini(){
+  const m=$('#mini');if(!P.plan){m.hidden=true;return}
+  m.hidden=false;
+  const im=$('#mimg'),u=srcURL(P.plan);if(im.getAttribute('src')!==u)im.src=u;
+  const paint=()=>{
+    const W=im.naturalWidth||600,H=im.naturalHeight||400,sv=$('#msvg');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('preserveAspectRatio','xMidYMid meet');
+    const M=Math.min(W,H),r=M*.32;let h='';
+    P.views.forEach((v,i)=>{if(v.plan&&i!==vi)h+=cone(v,W,H,r*.7,'rgba(47,99,166,.10)')});
+    if(V().plan)h+=cone(V(),W,H,r,'rgba(47,99,166,.30)');
+    P.views.forEach((v,i)=>{if(!v.plan)return;const x=v.plan.x*W,y=v.plan.y*H,on=i===vi,rad=M*(on?.062:.055);
+      h+=`<g class="dot" data-pv="${i}" style="pointer-events:all"><title>${esc(v.name)}</title><circle cx="${x}" cy="${y}" r="${rad}" fill="${on?'#2f63a6':'#fff'}" stroke="#2f63a6" stroke-width="${M*.012}"/><text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Manrope, sans-serif" font-weight="700" font-size="${M*.06}" fill="${on?'#fff':'#2f63a6'}" style="pointer-events:none">${i+1}</text></g>`});
+    sv.innerHTML=h};
+  im.complete&&im.naturalWidth?paint():im.onload=paint;
+  if(!$('#pb').hidden)renderPlanBig();
+}
+function openPlan(){if(!P.plan)return;$('#pb').hidden=false;stopTour();renderPlanBig();$('#pb .x')?.focus()}
+function renderPlanBig(){
+  const pb=$('#pb'),u=srcURL(P.plan),probe=new Image();
+  probe.onload=()=>{
+    const W=probe.naturalWidth,H=probe.naturalHeight,M=Math.min(W,H);
+    const maxW=Math.min(940,innerWidth-76),maxH=innerHeight-(innerWidth<=600?260:230),k=Math.min(maxW/W,maxH/H);
+    let cones='';P.views.forEach((v,i)=>{if(v.plan)cones+=cone(v,W,H,M*(i===vi?.32:.24),i===vi?'rgba(47,99,166,.30)':'rgba(47,99,166,.12)')});
+    const placed=P.views.map((v,i)=>[v,i]).filter(([v])=>v.plan),unplaced=P.views.map((v,i)=>[v,i]).filter(([v])=>!v.plan);
+    pb.innerHTML=`<div class="pw"><header><div><h2>Plano de la vivienda</h2><p>Pulsa un punto para ver esa vista. El cono indica hacia dónde mira la cámara.</p></div><button class="x" aria-label="Cerrar plano">${I.x}</button></header>
+    <div class="pm" style="width:${Math.round(W*k)}px;height:${Math.round(H*k)}px"><img alt="Plano" src="${esc(u)}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${cones}</svg>
+    ${placed.map(([v,i])=>`<button class="pk${i===vi?' on':''}${v.plan.y>.7?' up':''}" data-pg="${i}" style="left:${v.plan.x*100}%;top:${v.plan.y*100}%" aria-label="Ver ${esc(v.name)}"><span class="n">${i+1}</span><span class="c"><img alt="" data-pt="${i}">${esc(v.short||v.name)}</span></button>`).join('')}</div>
+    <div class="lg">${P.views.map((v,i)=>`<button class="${i===vi?'on':''}" data-pg="${i}"><i>${i+1}</i>${esc(v.short||v.name)}${v.plan?'':' <small>· sin situar</small>'}</button>`).join('')}</div>
+    ${unplaced.length&&editing?'<p class="mut" style="font-size:13px">Las vistas «sin situar» se colocan con la herramienta Plano del editor.</p>':''}</div>`;
+    pb.querySelectorAll('img[data-pt]').forEach(im=>{const v=P.views[+im.dataset.pt];thumb(v.base,null,104,68).then(x=>{im.src=x}).catch(()=>{})});
+  };
+  probe.src=u;
+}
+$('#pb').addEventListener('click',e=>{const g=e.target.closest('[data-pg]');if(g){$('#pb').hidden=true;go(+g.dataset.pg);return}if(e.target.closest('.x')||e.target.id==='pb')$('#pb').hidden=true});
+$('#bPlan').addEventListener('click',e=>{e.stopPropagation();openPlan()});
+$('#mini').addEventListener('click',e=>{
+  if(editing&&tool==='plan'){const im=$('#mimg'),b=im.getBoundingClientRect(),W=im.naturalWidth,H=im.naturalHeight,k=Math.min(b.width/W,b.height/H),ox=(b.width-W*k)/2,oy=(b.height-H*k)/2;
+    V().plan={x:clampN((e.clientX-b.left-ox)/(W*k),0,1),y:clampN((e.clientY-b.top-oy)/(H*k),0,1),a:V().plan?.a??-90};touch();drawMini();renderPanel();return}
+  const d=e.target.closest('[data-pv]');if(d){go(+d.dataset.pv);return}
+  if(e.target.closest('.mb'))openPlan();
+});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(+b.dataset.v,!editing)});
+
+/* ================= miniaturas ================= */
+const thCache=new Map();
+async function thumb(src,b,w,h){
+  const k=src+'|'+(b?[b.x,b.y,b.w,b.h].map(n=>n.toFixed(2)).join(','):'')+'|'+w+'x'+h;if(thCache.has(k))return thCache.get(k);
+  const im=await loadImg(src);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  let sx=0,sy=0,sw=im.naturalWidth,sh=im.naturalHeight;
+  if(b){const pad=.06;sx=Math.max(0,(b.x-b.w*pad)/100*sw);sy=Math.max(0,(b.y-b.h*pad)/100*sh);const ew=Math.min(sw-sx,b.w*(1+2*pad)/100*sw),eh=Math.min(sh-sy,b.h*(1+2*pad)/100*sh);sw=ew;sh=eh}
+  const r=w/h;if(sw/sh>r){const n=sh*r;sx+=(sw-n)/2;sw=n}else{const n=sw/r;sy+=(sh-n)/2;sh=n}
+  x.drawImage(im,sx,sy,sw,sh,0,0,w,h);const u=c.toDataURL('image/jpeg',.82);thCache.set(k,u);return u;
+}
+function fillThumbs(root){
+  root.querySelectorAll('img[data-th]').forEach(im=>{const[vid,zid,oid]=im.dataset.th.split('|');const v=P.views.find(q=>q.id===vid),z=v?.zones.find(q=>q.id===zid),o=z?.opts.find(q=>q.id===oid);if(!o)return;
+    thumb(o.src||v.base,bbox(z),240,180).then(u=>{im.src=u}).catch(()=>{})});
+  root.querySelectorAll('img[data-ph]').forEach(im=>thumb(im.dataset.ph,null,240,240).then(u=>{im.src=u}).catch(()=>{}));
+  root.querySelectorAll('img[data-lk]').forEach(async im=>{const l=P.looks.find(q=>q.id===im.dataset.lk);const v=P.views[0];if(!l||!v)return;
+    try{const p=await prepare(v,l.sel);const c=document.createElement('canvas');p.draw(c);const t=document.createElement('canvas');t.width=640;t.height=320;const r=2,sw=c.width,sh=c.width/r;t.getContext('2d').drawImage(c,0,Math.max(0,(c.height-sh)/2),sw,Math.min(sh,c.height),0,0,640,320);im.src=t.toDataURL('image/jpeg',.82)}catch(e){}});
+}
+
+/* ================= panel del cliente ================= */
+function summaryText(){
+  const L=[`${P.title} — selección`];
+  for(const v of P.views)for(const z of v.zones){const o=optIn(z,sel);L.push(`• ${v.short||v.name} · ${z.name}: ${o.name}${o.price?` (${eur(o.price)})`:''}${fav.has(o.id)?' ♥':''}`)}
+  for(const f of P.fixed)L.push(`• Partida fija · ${f.name}: ${eur(f.price)}`);
+  L.push(`Total estimado: ${eur(totalOf(sel))}`);if(note.trim())L.push(`Comentarios: ${note.trim()}`);return L.join('\n');
+}
+function sumRows(){
+  const rows=[];for(const v of P.views)for(const z of v.zones){const o=optIn(z,sel);rows.push(`<li><span>${esc(z.name)}</span><b>${esc(o.name)}${fav.has(o.id)?' ♥':''}</b></li>`)}
+  for(const f of P.fixed)rows.push(`<li class="fx"><span>${esc(f.name)}</span><b>${eur(f.price)}</b></li>`);return rows.join('');
+}
+function clientTabs(){
+  const t=[['opts','Personalizar',0]];if(P.looks.length)t.push(['looks','Propuestas',P.looks.length]);if(P.updates.length)t.push(['updates','Avances',P.updates.length]);
+  if(!t.some(x=>x[0]===ctab))ctab='opts';
+  return t.length>1?`<nav class="tabs" role="tablist">${t.map(x=>`<button role="tab" aria-selected="${ctab===x[0]}" class="${ctab===x[0]?'on':''}" data-ct="${x[0]}">${x[1]}${x[2]?`<i>${x[2]}</i>`:''}</button>`).join('')}</nav>`:'';
+}
+function renderPanel(){
+  if(editing){renderEditor();return}
+  const v=V(),st=panel.scrollTop;
+  let h=`<button class="grab" aria-label="Cerrar panel" data-close></button>${clientTabs()}`;
+  if(ctab==='opts'){
+    const ml=matchLook();
+    h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small><h2>${esc(v.name)}</h2><p>${canHover?'Pasa el ratón por una opción para verla en la imagen y pulsa para elegirla.':'Pulsa una opción y la verás en la imagen al momento.'} Marca con el corazón lo que más te guste.</p></div>`;
+    if(P.demo)h+='<p class="demo">Las sillas del comedor son renders reales; los colores del sofá y del mueble TV y los precios son de ejemplo. Se sustituyen desde el modo Editar.</p>';
+    h+=`<p class="demo" id="mlTxt" style="color:var(--acc);font-weight:600"${ml?'':' hidden'}>${ml?`Estás viendo la propuesta «${esc(ml.name)}»`:''}</p>`;
+    if(!v.zones.length)h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Recorre las otras vistas para ver opciones.</p></div>';
+    for(const z of v.zones){const c=optIn(z,sel);
+      h+=`<div class="sec" data-zs="${z.id}"><h3>${esc(z.name)}<span>${z.opts.length} opciones</span></h3><div class="opts">${z.opts.map(o=>{const lk=safeLink(o.link);return `<div class="opt${o.id===c.id?' on':''}" role="button" tabindex="0" aria-pressed="${o.id===c.id}" data-z="${z.id}" data-o="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><span class="ck">${I.check}</span><button class="fav${fav.has(o.id)?' on':''}" data-f="${o.id}" aria-label="Favorito: ${esc(o.name)}" aria-pressed="${fav.has(o.id)}">${I.heart}</button><b>${esc(o.name)}</b>${o.mat?`<small>${esc(o.mat)}</small>`:''}${o.lead?`<small>Entrega: ${esc(o.lead)}</small>`:''}${o.price||lk?`<div class="pr"><span>${o.price?eur(o.price):''}</span>${lk?`<a href="${esc(lk)}" target="_blank" rel="noopener" data-lnk>Ficha ↗</a>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
+    h+=`<div class="sec sum"><h3>Tu selección<span>${P.views.length} ${P.views.length>1?'vistas':'vista'}</span></h3><ul>${sumRows()}</ul><div class="tot"><span class="lbl">Total estimado</span><strong>${eur(totalOf(sel))}</strong></div>
+    <label class="lbl" for="cnote">Comentarios para el estudio</label><textarea class="note" id="cnote" placeholder="Por ejemplo: me gusta el sofá oliva, pero ¿hay algo más claro?">${esc(note)}</textarea>
+    <div class="brow">${db&&meId?'<button class="btn pri" data-send>Enviar al estudio</button>':''}<button class="btn" data-copy>Copiar resumen</button>${downloads?`<button class="btn" data-sheet>${I.dl}Descargar lámina</button>`:''}<button class="btn sm" data-resetsel>Volver a la propuesta original</button></div><p class="msg" id="smsg"></p></div>`;
+  }else if(ctab==='looks'){
+    h+=`<div class="pin"><small>Propuestas del estudio</small><h2>Combinaciones pensadas para ti</h2><p>Aplica una propuesta para verla en todas las vistas, o compárala con tu selección.</p></div><div class="sec">`;
+    const ml=matchLook();
+    for(const l of P.looks){h+=`<article class="look${ml?.id===l.id?' on':''}"><img alt="" data-lk="${l.id}"><div class="lb2"><h4>${esc(l.name)}</h4>${l.desc?`<p>${esc(l.desc)}</p>`:''}<ul>${allZones().map(([,z])=>`<li><span>${esc(z.name)}</span><b>${esc(optIn(z,l.sel).name)}</b></li>`).join('')}</ul><div class="lt"><span class="lbl">Total estimado</span><span>${eur(totalOf(l.sel))}</span></div><div class="brow"><button class="btn sm pri" data-apply="${l.id}">${ml?.id===l.id?'Aplicada':'Aplicar'}</button><button class="btn sm" data-cmpl="${l.id}">Comparar con la mía</button></div></div></article>`}
+    h+='</div>';
+  }else{
+    h+=`<div class="pin"><small>Diario de obra</small><h2>Avances del proyecto</h2><p>Fotos y novedades que publica el estudio. Pulsa una foto para verla en grande.</p></div><div class="sec">`;
+    for(const u of [...P.updates].sort((a,b)=>String(b.date).localeCompare(String(a.date))))h+=`<div class="upd"><time>${esc(fdate(u.date))}</time><h4>${esc(u.title)}</h4>${u.text?`<p>${esc(u.text)}</p>`:''}${u.imgs?.length?`<div class="ph">${u.imgs.map((s2,i)=>`<button data-lbu="${u.id}" data-i="${i}" aria-label="Ver foto ${i+1}"><img alt="" data-ph="${esc(s2)}"></button>`).join('')}</div>`:''}</div>`;
+    h+='</div>';
+  }
+  panel.innerHTML=h;fillThumbs(panel);if(ctab==='opts')panel.scrollTop=st;
+  $('#bSheet').innerHTML=`${I.sl}<span>Personalizar · ${eur(totalOf(sel))}</span>`;
+}
+function refreshSum(){
+  const mt=$('#mlTxt');if(mt){const ml=matchLook();mt.hidden=!ml;mt.textContent=ml?`Estás viendo la propuesta «${ml.name}»`:''}
+  const ul=panel.querySelector('.sum ul');if(ul)ul.innerHTML=sumRows();
+  const t=panel.querySelector('.tot strong');if(t)t.textContent=eur(totalOf(sel));
+  $('#bSheet').innerHTML=`${I.sl}<span>Personalizar · ${eur(totalOf(sel))}</span>`;
+}
+function choose(zid,oid){
+  sel[zid]=oid;preview=null;clearTimeout(prevT);saveLocal();if(!tour&&!canHover)focusZone(zid);
+  panel.querySelectorAll(`.opt[data-z="${zid}"]`).forEach(e=>{const on=e.dataset.o===oid;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)});
+  compose(true);refreshSum();
+}
+function applySel(sm,msg){sel={...sm};preview=null;saveLocal();compose(true);renderPanel();if(msg)toast(msg)}
+panel.addEventListener('click',async e=>{
+  if(editing)return;
+  if(e.target.closest('[data-close]')){document.body.classList.remove('sheet');layout();return}
+  const ct=e.target.closest('[data-ct]');if(ct){ctab=ct.dataset.ct;panel.scrollTop=0;renderPanel();return}
+  if(e.target.closest('[data-lnk]'))return;
+  const f=e.target.closest('[data-f]');
+  if(f){e.stopPropagation();const id=f.dataset.f;fav.has(id)?fav.delete(id):fav.add(id);f.classList.toggle('on');f.setAttribute('aria-pressed',fav.has(id));saveLocal();refreshSum();return}
+  const o=e.target.closest('.opt');if(o){choose(o.dataset.z,o.dataset.o);return}
+  const ap=e.target.closest('[data-apply]');if(ap){const l=P.looks.find(q=>q.id===ap.dataset.apply);if(l)applySel(l.sel,`Propuesta «${l.name}» aplicada`);return}
+  const cl=e.target.closest('[data-cmpl]');if(cl){cmpWith=cl.dataset.cmpl;setCmp(true);if(innerWidth<=900)document.body.classList.remove('sheet');return}
+  const lbu=e.target.closest('[data-lbu]');if(lbu){const u=P.updates.find(q=>q.id===lbu.dataset.lbu);if(u)openLb(u.imgs.map((s2,i)=>({src:s2,cap:`${u.title} · ${fdate(u.date)}${u.imgs.length>1?` · ${i+1}/${u.imgs.length}`:''}`})),+lbu.dataset.i);return}
+  if(e.target.closest('[data-resetsel]')){applySel({},'Selección restablecida');return}
+  if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(summaryText());$('#smsg').textContent='Resumen copiado. Pégalo en WhatsApp o en un email al estudio.'}catch(err){$('#smsg').textContent='No se pudo copiar automáticamente.'}return}
+  if(e.target.closest('[data-sheet]')){downloadSheet();return}
+  if(e.target.closest('[data-send]')){const m=$('#smsg');m.textContent='Enviando…';
+    try{await db.doc('selections/'+meId).set({sel:{...sel},fav:[...fav],note,total:totalOf(sel),text:summaryText(),at:Date.now()});m.textContent='Selección enviada al estudio. Puedes cambiarla y volver a enviarla cuando quieras.';toast('Selección enviada ✓')}
+    catch(err){m.textContent='No se pudo enviar (puede que tu enlace sea solo de lectura). Usa «Copiar resumen» y mándalo por WhatsApp.'}}
+});
+panel.addEventListener('input',e=>{if(!editing&&e.target.id==='cnote'){note=e.target.value;saveLocal()}});
+panel.addEventListener('keydown',e=>{if(!editing&&(e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('opt')){e.preventDefault();choose(e.target.dataset.z,e.target.dataset.o)}});
+panel.addEventListener('mouseover',e=>{
+  if(editing||!canHover)return;
+  const o=e.target.closest('.opt');const z=e.target.closest('[data-zs]');hl(z?.dataset.zs);
+  if(o&&o.dataset.o!==optIn(V().zones.find(q=>q.id===o.dataset.z),sel)?.id){const key=o.dataset.z+o.dataset.o;if(preview?.__k!==key)setPreview({...sel,[o.dataset.z]:o.dataset.o,__k:key})}
+  else if(!o&&preview)setPreview(null);
+});
+panel.addEventListener('mouseleave',()=>{hl(null);if(preview)setPreview(null)});
+
+/* ================= lámina descargable ================= */
+async function downloadSheet(){
+  if(!downloads)return;const m=$('#smsg');if(m)m.textContent='Preparando la lámina…';
+  try{
+    const Wd=1600,pad=60,parts=[];
+    for(const v of P.views){const p=await prepare(v,sel);let c=document.createElement('canvas');p.draw(c);if(v.pano){const o=document.createElement('canvas');o.width=1600;o.height=900;drawPanoInto(o.getContext('2d'),1600,900,v===V()?yaw:(v.yaw0??0),0,90,grabSrc(c),null,0,c.width,c.height);c=o}parts.push([v,c])}
+    let H=pad+140;for(const[v,c]of parts)H+=Math.round(c.height*(Wd-pad*2)/c.width)+70+v.zones.length*40+30;H+=P.fixed.length*40+160;
+    const k=document.createElement('canvas');k.width=Wd;k.height=H;const x=k.getContext('2d');
+    x.fillStyle='#f6f3ee';x.fillRect(0,0,Wd,H);x.fillStyle='#1c1b19';x.font='500 52px Newsreader, Georgia, serif';x.fillText(P.title,pad,pad+50);
+    x.font='600 22px Manrope, sans-serif';x.fillStyle='#6b655d';x.fillText(`${P.studio||''} · Selección del ${new Date().toLocaleDateString('es-ES')}`,pad,pad+95);
+    let y=pad+140;const row=(a,b,bold)=>{x.font=`${bold?700:500} 24px Manrope, sans-serif`;x.fillStyle=bold?'#1c1b19':'#4a453f';x.fillText(a,pad,y);const w=x.measureText(b).width;x.fillText(b,Wd-pad-w,y);x.strokeStyle='#e0d9cf';x.lineWidth=1;x.beginPath();x.moveTo(pad,y+14);x.lineTo(Wd-pad,y+14);x.stroke();y+=40};
+    for(const[v,c]of parts){const h=Math.round(c.height*(Wd-pad*2)/c.width);x.drawImage(c,pad,y,Wd-pad*2,h);y+=h+50;x.font='600 30px Manrope, sans-serif';x.fillStyle='#1c1b19';x.fillText(v.name,pad,y);y+=46;
+      for(const z of v.zones){const o=optIn(z,sel);row(`${z.name}: ${o.name}${o.mat?' — '+o.mat:''}`,o.price?eur(o.price):'')}y+=30}
+    for(const f of P.fixed)row(`Partida fija · ${f.name}`,eur(f.price));
+    y+=20;row('Total estimado',eur(totalOf(sel)),true);
+    const blob=await new Promise(r=>k.toBlob(r,'image/png'));
+    await downloads.save({filename:`seleccion-${slug(P.title)}.png`,data:blob});if(m)m.textContent='Lámina descargada.';
+  }catch(err){if(m)m.textContent=err?.code==='declined'?'Descarga cancelada.':'No se pudo descargar la lámina aquí.'}
+}
+
+/* ================= editor ================= */
+let saveT,saving=false;
+function setSave(t){const e=$('#savest');if(e)e.textContent=t}
+async function save(){
+  if(!db){setSave('Vista previa: sin guardado');dirty=false;return}
+  if(!loaded){saveT=setTimeout(save,1000);return}
+  if(saving){saveT=setTimeout(save,600);return}
+  saving=true;setSave('Guardando…');
+  try{await db.doc('project/main').set(JSON.parse(JSON.stringify(P)));dirty=false;setSave('Guardado ✓')}catch(e){setSave('Error al guardar, reintentando…');saveT=setTimeout(save,4000)}
+  saving=false;
+}
+const TOOLS=[['move','Mover',I.move],['info','Info',I.plus],['go','Enlace',I.arrow],['rect','Rectángulo',I.box],['lasso','Lazo',I.lasso],['plan','Plano',I.map]];
+const HINT={move:'Arrastra puntos y zonas para colocarlos. Pulsa uno para editarlo. Con una zona seleccionada, arrastra sus vértices o los puntos intermedios para ajustar la forma. Flechas para mover con precisión.',
+ info:'Pulsa sobre la imagen para crear un punto con ficha de información.',go:'Pulsa sobre la imagen para crear un enlace a otra vista.',
+ rect:'Arrastra sobre la imagen para marcar un mueble con un rectángulo.',
+ lasso:'Pulsa alrededor del mueble para ir marcando su contorno. Cierra la forma pulsando el primer punto, con doble clic o con Intro. Esc cancela.',
+ plan:'Pulsa en el plano de la esquina para situar esta vista y ajusta abajo hacia dónde mira la cámara.'};
+const ETABS=[['scene','Vista'],['project','Proyecto'],['looks','Propuestas'],['updates','Avances'],['clients','Clientes']];
+function setTool(t){tool=t;draft=null;document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim();if(editing)document.body.classList.add('t-'+t);renderOv()}
+function renderEditor(){
+  const st=panel.scrollTop;
+  let h=`<button class="grab" aria-label="Cerrar panel" data-close></button><nav class="tabs">${ETABS.map(t=>`<button class="${etab===t[0]?'on':''}" data-et="${t[0]}">${t[1]}</button>`).join('')}</nav><div class="ed">`;
+  h+=({scene:edScene,project:edProject,looks:edLooks,updates:edUpdates,clients:edClients})[etab]();
+  h+=`</div><div class="save"><span id="savest">${dirty?'Cambios sin guardar':db?'Todo guardado':'Vista previa sin guardado'}</span><div class="brow"><button class="ib" id="bUndo" data-undo title="Deshacer (Ctrl+Z)" aria-label="Deshacer">${I.undo}</button><button class="ib" id="bRedo" data-redo title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer">${I.redo}</button><button class="btn sm pri" data-done>Ver como cliente</button></div></div>`;
+  panel.innerHTML=h;fillThumbs(panel);updUndo();panel.scrollTop=st;
+  panel.querySelectorAll('[data-vt2]').forEach(im=>{const v=P.views[+im.dataset.vt2];if(v)thumb(v.base,null,120,80).then(u=>{im.src=u}).catch(()=>{})});
+  if(etab==='clients')loadSelections();
+}
+function edScene(){
+  const v=V();
+  return `<div class="sec"><h3>Vista ${vi+1} de ${P.views.length}</h3><label>Nombre de la vista<input type="text" data-k="vname" value="${esc(v.name)}"></label><label>Nombre corto (miniatura)<input type="text" data-k="vshort" value="${esc(v.short||'')}"></label><label style="display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-k="vpano" ${v.pano?'checked':''} style="width:20px;height:20px">Imagen 360° (panorámica 2:1)</label><div class="brow"><button class="btn sm" data-up="base">Cambiar imagen base</button></div></div>
+  <div class="sec"><h3>Herramienta</h3><div class="seg">${TOOLS.map(t=>`<button class="${tool===t[0]?'on':''}" data-tool="${t[0]}">${t[2]}${t[1]}</button>`).join('')}</div><p class="hint">${HINT[tool]}</p>
+  ${tool==='plan'?`<div style="margin-top:12px">${P.plan?'':'<p class="mut" style="margin-bottom:8px">Primero sube un plano en la pestaña Proyecto.</p>'}${v.plan?`<label>Dirección de la mirada<input type="range" min="-180" max="180" data-k="pa" value="${v.plan.a||0}"></label>`:'<p class="mut">Esta vista aún no está situada en el plano.</p>'}</div>`:''}</div>
+  <div class="sec" id="pickf">${pickForm()}</div>`;
+}
+function edProject(){
+  return `<div class="sec"><h3>Proyecto</h3><label>Título<input type="text" data-k="title" value="${esc(P.title)}"></label><label>Estudio o subtítulo<input type="text" data-k="studio" value="${esc(P.studio||'')}"></label></div>
+  <div class="sec"><h3>Vistas<span>${P.views.length}</span></h3><div class="vlist">${P.views.map((q,i)=>`<div class="vrow"><button class="${i===vi?'on':''}" data-gv="${i}"><img alt="" data-vt2="${i}"><b>${esc(q.short||q.name)}</b></button><button class="ib" data-mv="${i}|-1" ${i?'':'disabled'} aria-label="Subir">${I.up}</button><button class="ib" data-mv="${i}|1" ${i<P.views.length-1?'':'disabled'} aria-label="Bajar">${I.down}</button></div>`).join('')}</div>
+  <div class="brow"><button class="btn sm" data-up="addview">${I.plus}Añadir vista</button><button class="btn sm" data-dupview>Duplicar actual</button>${P.views.length>1?'<button class="btn sm dan" data-delview>Eliminar actual</button>':''}</div></div>
+  <div class="sec"><h3>Plano</h3><div class="brow"><button class="btn sm" data-up="plan">${P.plan?'Cambiar plano':'Subir plano'}</button>${P.plan?'<button class="btn sm dan" data-noplan>Quitar plano</button>':''}</div><p class="hint">Sitúa cada vista en el plano con la herramienta Plano de la pestaña Vista.</p></div>
+  <div class="sec"><h3>Partidas fijas del presupuesto<span>${eur(P.fixed.reduce((t,f)=>t+(+f.price||0),0))}</span></h3>${P.fixed.map(f=>`<div class="frow" data-fx="${f.id}"><input type="text" data-fk="name" value="${esc(f.name)}" aria-label="Concepto"><input type="number" data-fk="price" value="${f.price||''}" placeholder="€" aria-label="Importe"><button class="ib" data-delfx="${f.id}" aria-label="Quitar">${I.x}</button></div>`).join('')}<div class="brow" style="margin-top:6px"><button class="btn sm" data-addfx>${I.plus}Añadir partida</button></div><p class="hint">Se suman al total que ve el cliente: obra, carpintería, iluminación… lo que no depende de su elección.</p></div>
+  <div class="sec"><h3>Copia de seguridad</h3><div class="brow">${downloads?`<button class="btn sm" data-export>${I.dl}Exportar proyecto</button>`:''}<button class="btn sm" data-import>Importar proyecto</button></div><p class="hint">El archivo guarda textos, zonas y propuestas. Las imágenes subidas siguen en este visor.</p></div>`;
+}
+function edLooks(){
+  return `<div class="sec"><h3>Propuestas<span>${P.looks.length}</span></h3><p class="mut" style="margin-bottom:12px">Elige opciones en el visor y guárdalas como una propuesta con nombre. El cliente podrá aplicarla y compararla.</p><button class="btn pri" data-addlook style="width:100%">${I.plus}Guardar la selección actual como propuesta</button></div>
+  ${P.looks.map(l=>`<div class="sec" data-lid="${l.id}"><label>Nombre<input type="text" data-lk="name" value="${esc(l.name)}"></label><label>Descripción<textarea data-lk="desc">${esc(l.desc||'')}</textarea></label><p class="mut" style="font-size:13px;margin-bottom:10px">${allZones().map(([,z])=>`${esc(z.name)}: <b>${esc(optIn(z,l.sel).name)}</b>`).join(' · ')} · ${eur(totalOf(l.sel))}</p><div class="brow"><button class="btn sm" data-applook="${l.id}">Ver en el visor</button><button class="btn sm" data-updlook="${l.id}">Actualizar con la actual</button><button class="btn sm dan" data-dellook="${l.id}">Eliminar</button></div></div>`).join('')}`;
+}
+function edUpdates(){
+  return `<div class="sec"><h3>Avances de obra<span>${P.updates.length}</span></h3><p class="mut" style="margin-bottom:12px">Publica novedades con fotos. El cliente las ve en la pestaña Avances, de la más reciente a la más antigua.</p><button class="btn pri" data-addupd style="width:100%">${I.plus}Nueva actualización</button></div>
+  ${[...P.updates].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(u=>`<div class="sec" data-uid="${u.id}"><div class="g2"><label>Fecha<input type="date" data-uk="date" value="${esc(u.date)}"></label><label>Título<input type="text" data-uk="title" value="${esc(u.title)}"></label></div><label>Texto<textarea data-uk="text">${esc(u.text||'')}</textarea></label>
+  <div class="ph" style="margin-bottom:10px">${(u.imgs||[]).map((s2,i)=>`<button data-noop aria-label="Foto ${i+1}"><img alt="" data-ph="${esc(s2)}"><span class="rm" data-rmimg="${i}" role="button" aria-label="Quitar foto">${I.x}</span></button>`).join('')}</div>
+  <div class="brow"><button class="btn sm" data-up="updimg" data-uid2="${u.id}">${I.plus}Añadir fotos</button><button class="btn sm dan" data-delupd>Eliminar</button></div></div>`).join('')}`;
+}
+function edClients(){return `<div class="sec"><h3>Selecciones de clientes</h3><div id="clist"><p class="mut">${db?'Cargando…':'Disponible en el enlace publicado.'}</p></div></div>`}
+function pickForm(){
+  const v=V();if(!pick)return `<h3>Elemento seleccionado</h3><p class="mut">Ninguno. Pulsa un punto o una zona de la imagen, o crea uno con las herramientas.</p>`;
+  if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);if(!p)return '';
+    if(p.t==='go')return `<h3>Enlace a otra vista</h3><label>Texto<input type="text" data-p="title" value="${esc(p.title)}"></label><label>Lleva a<select data-p="to">${P.views.map(q=>`<option value="${q.id}"${q.id===p.to?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn sm dan" data-del>Eliminar enlace</button>`;
+    return `<h3>Punto de información</h3><label>Categoría<input type="text" data-p="cat" value="${esc(p.cat||'')}"></label><label>Título<input type="text" data-p="title" value="${esc(p.title)}"></label><label>Descripción<textarea data-p="desc">${esc(p.desc||'')}</textarea></label><label>Etiquetas (separadas por comas)<input type="text" data-p="tags" value="${esc((p.tags||[]).join(', '))}"></label><div class="g2"><label>Precio (opcional)<input type="number" data-p="price" value="${p.price||''}"></label><label>Enlace al producto<input type="url" data-p="link" value="${esc(p.link||'')}" placeholder="https://"></label></div><button class="btn sm dan" data-del>Eliminar punto</button>`}
+  const z=v.zones.find(q=>q.id===pick.id);if(!z)return '';
+  return `<h3>Zona de mueble</h3><label>Nombre<input type="text" data-p="name" value="${esc(z.name)}"></label><label>Suavizado del borde: ${z.f??12}<input type="range" min="0" max="60" data-p="f" value="${z.f??12}"></label>
+  <div class="lbl" style="margin:6px 0 2px">Opciones · la primera es la imagen base</div>
+  ${z.opts.map((o,i)=>`<div class="orow" data-or="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><div><input type="text" data-o="name" value="${esc(o.name)}" aria-label="Nombre de la opción"><div class="g2" style="margin-top:6px"><input type="text" data-o="mat" value="${esc(o.mat||'')}" placeholder="Material o medidas" aria-label="Material"><input type="number" data-o="price" value="${o.price||''}" placeholder="Precio €" aria-label="Precio"></div><div class="g2" style="margin-top:6px"><input type="text" data-o="lead" value="${esc(o.lead||'')}" placeholder="Plazo de entrega" aria-label="Plazo"><input type="url" data-o="link" value="${esc(o.link||'')}" placeholder="https://ficha" aria-label="Enlace"></div><div class="brow" style="margin-top:6px">${i?`<button class="btn sm" data-up="opt" data-oid="${o.id}">Cambiar render</button><button class="ib" data-omv="${i}|-1" ${i>1?'':'disabled'} aria-label="Subir">${I.up}</button><button class="btn sm dan" data-delopt="${o.id}">Quitar</button>`:'<small class="mut">Usa la imagen base de la vista</small>'}</div></div></div>`).join('')}
+  <div class="brow" style="margin-top:10px"><button class="btn sm pri" data-up="newopt">${I.plus}Añadir variantes (renders)</button><button class="btn sm dan" data-del>Eliminar zona</button></div>
+  <p class="hint">Cada variante es el mismo render con el mueble cambiado y la cámara sin mover. Solo se usa lo que queda dentro de la zona. Puedes subir varias a la vez.</p>`;
+}
+async function loadSelections(){
+  const el=$('#clist');if(!el||!db)return;
+  try{const q=await db.collection('selections').get();
+    if(!q.docs.length){el.innerHTML='<p class="mut">Todavía no ha enviado nadie su selección. Comparte el enlace con permiso para interactuar y el botón «Enviar al estudio» aparecerá a tus clientes.</p>';return}
+    const docs=[...q.docs].sort((a,b)=>(b.data().at||0)-(a.data().at||0));const ids=docs.map(d=>d.id);let ps={};try{ps=user?await user.profiles(ids):{}}catch(e){}
+    el.innerHTML=docs.map(d=>{const x=d.data();return `<div class="cli"><b>${esc(ps[d.id]?.name||'Cliente')}</b> <span class="mut">· ${esc(new Date(x.at||0).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))} · ${eur(x.total)}</span>${x.note?`<q>${esc(x.note)}</q>`:''}<pre>${esc(x.text||'')}</pre><button class="btn sm" data-loadsel="${esc(d.id)}">Ver su selección en el visor</button></div>`}).join('');
+    el._docs=Object.fromEntries(docs.map(d=>[d.id,d.data()]));
+  }catch(e){el.innerHTML='<p class="mut">No se pudieron leer las selecciones.</p>'}
+}
+const val2tags=s2=>s2.split(',').map(x=>x.trim()).filter(Boolean);
+panel.addEventListener('input',e=>{
+  if(!editing)return;const t=e.target,v=V();
+  if(t.dataset.k){const k=t.dataset.k,val=t.value;
+    if(k==='title'){P.title=val;$('#pname').textContent=val}
+    if(k==='studio')P.studio=val;
+    if(k==='vname'){v.name=val;$('#vname').textContent=val}
+    if(k==='vshort'){v.short=val;renderViews()}
+    if(k==='vpano'){v.pano=t.checked;srcA=null;renderOv();compose(false).then(()=>resetView())}
+    if(k==='pa'&&v.plan){v.plan.a=+val;drawMini()}
+    touch('k'+k);return}
+  if(t.dataset.p&&pick){const k=t.dataset.p;
+    if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);if(!p)return;p[k]=k==='tags'?val2tags(t.value):k==='price'?(+t.value||0):t.value;renderOv()}
+    else{const z=v.zones.find(q=>q.id===pick.id);if(!z)return;if(k==='f'){z.f=+t.value;t.parentElement.firstChild.textContent='Suavizado del borde: '+z.f;compose(false)}else{z.name=t.value;renderOv()}}
+    touch('p'+pick.id+k);return}
+  if(t.dataset.o&&pick){const z=v.zones.find(q=>q.id===pick.id),oid=t.closest('[data-or]').dataset.or,o=z?.opts.find(q=>q.id===oid);if(!o)return;o[t.dataset.o]=t.dataset.o==='price'?+t.value||0:t.value;touch('o'+oid+t.dataset.o);return}
+  if(t.dataset.fk){const f=P.fixed.find(q=>q.id===t.closest('[data-fx]').dataset.fx);if(!f)return;f[t.dataset.fk]=t.dataset.fk==='price'?+t.value||0:t.value;touch('f'+f.id+t.dataset.fk);return}
+  if(t.dataset.lk){const l=P.looks.find(q=>q.id===t.closest('[data-lid]').dataset.lid);if(!l)return;l[t.dataset.lk]=t.value;touch('l'+l.id+t.dataset.lk);return}
+  if(t.dataset.uk){const u=P.updates.find(q=>q.id===t.closest('[data-uid]').dataset.uid);if(!u)return;u[t.dataset.uk]=t.value;touch('u'+u.id+t.dataset.uk);return}
+});
+let upMode=null;
+panel.addEventListener('click',e=>{
+  if(!editing)return;const v=V(),T=e.target;const q=s2=>T.closest(s2);
+  if(q('[data-close]')){document.body.classList.remove('sheet');layout();return}
+  const et=q('[data-et]');if(et){etab=et.dataset.et;panel.scrollTop=0;if(etab!=='scene')setTool('move');renderEditor();return}
+  if(q('[data-undo]')){undo(false);return}if(q('[data-redo]')){undo(true);return}
+  const gv=q('[data-gv]');if(gv){go(+gv.dataset.gv,false);return}
+  const mv=q('[data-mv]');if(mv){const[i,d]=mv.dataset.mv.split('|').map(Number),j=i+d;if(j<0||j>=P.views.length)return;const cv2=P.views[vi];[P.views[i],P.views[j]]=[P.views[j],P.views[i]];vi=P.views.indexOf(cv2);touch();renderViews();renderEditor();drawMini();return}
+  const tb=q('[data-tool]');if(tb){setTool(tb.dataset.tool);renderEditor();return}
+  if(q('[data-done]')){setEditing(false);return}
+  if(q('[data-noplan]')){P.plan=null;touch();drawMini();renderEditor();return}
+  if(q('[data-delview]')){if(!confirmTwice(q('[data-delview]'),'¿Seguro? Pulsa otra vez'))return;const gone=P.views.splice(vi,1)[0];for(const w of P.views)for(const h of w.hs)if(h.t==='go'&&h.to===gone.id)h.to=P.views[0].id;touch();go(Math.max(0,vi-1),false);toast('Vista eliminada · puedes deshacer');return}
+  if(q('[data-dupview]')){const c=JSON.parse(JSON.stringify(v));c.id=uid();c.name=v.name+' (copia)';c.short=(v.short||'Vista')+' 2';c.zones.forEach(z=>{z.id=uid();z.opts.forEach(o=>o.id=uid())});c.hs.forEach(h=>h.id=uid());P.views.splice(vi+1,0,c);touch();go(vi+1,false);return}
+  if(q('[data-addfx]')){P.fixed.push({id:uid(),name:'Nueva partida',price:0});touch();renderEditor();return}
+  const dfx=q('[data-delfx]');if(dfx){P.fixed=P.fixed.filter(f=>f.id!==dfx.dataset.delfx);touch();renderEditor();return}
+  if(q('[data-export]')){exportProject();return}
+  if(q('[data-import]')){$('#jfile').value='';$('#jfile').click();return}
+  if(q('[data-addlook]')){P.looks.push({id:uid(),name:'Propuesta '+(P.looks.length+1),desc:'',sel:{...sel}});touch();renderEditor();toast('Propuesta guardada');return}
+  const al=q('[data-applook]');if(al){const l=P.looks.find(x=>x.id===al.dataset.applook);if(l){sel={...l.sel};saveLocal();compose(true);toast(`Viendo «${l.name}»`)}return}
+  const ul=q('[data-updlook]');if(ul){const l=P.looks.find(x=>x.id===ul.dataset.updlook);if(l){l.sel={...sel};touch();renderEditor();toast('Propuesta actualizada')}return}
+  const dl=q('[data-dellook]');if(dl){P.looks=P.looks.filter(x=>x.id!==dl.dataset.dellook);touch();renderEditor();return}
+  if(q('[data-addupd]')){P.updates.push({id:uid(),date:today(),title:'Nueva actualización',text:'',imgs:[]});touch();renderEditor();return}
+  const sec=q('[data-uid]');
+  if(q('[data-delupd]')&&sec){P.updates=P.updates.filter(u=>u.id!==sec.dataset.uid);touch();renderEditor();return}
+  const rm=q('[data-rmimg]');if(rm&&sec){e.preventDefault();const u=P.updates.find(x=>x.id===sec.dataset.uid);u.imgs.splice(+rm.dataset.rmimg,1);touch();renderEditor();return}
+  const ls=q('[data-loadsel]');if(ls){const d=$('#clist')?._docs?.[ls.dataset.loadsel];if(d){sel={...d.sel};compose(true);toast('Mostrando la selección de ese cliente')}return}
+  if(q('[data-del]')&&pick){if(pick.k==='hs')v.hs=v.hs.filter(x=>x.id!==pick.id);else{v.zones=v.zones.filter(x=>x.id!==pick.id);compose(false)}pick=null;touch();renderOv();showPick(false);return}
+  const om=q('[data-omv]');if(om&&pick){const z=v.zones.find(x=>x.id===pick.id);const[i,d]=om.dataset.omv.split('|').map(Number);const j=i+d;if(j<1)return;[z.opts[i],z.opts[j]]=[z.opts[j],z.opts[i]];touch();showPick(false);return}
+  const dop=q('[data-delopt]');if(dop&&pick){const z=v.zones.find(x=>x.id===pick.id);z.opts=z.opts.filter(o=>o.id!==dop.dataset.delopt);touch();compose(false);showPick(false);return}
+  const up=q('[data-up]');if(up){
+    if(!assets&&window.claude?.use&&db)toast('Para subir imágenes necesitas permiso de edición');
+    upMode={m:up.dataset.up,oid:up.dataset.oid,uid:up.dataset.uid2};const f=$('#file');f.multiple=['newopt','updimg'].includes(up.dataset.up);f.value='';f.click()}
+});
+function confirmTwice(btn,msg){if(btn.dataset.armed)return true;btn.dataset.armed='1';const t=btn.textContent;btn.textContent=msg;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=t}},3000);return false}
+async function upload(file){if(assets){const r=await assets.upload(file);return 'a:'+r.id}return URL.createObjectURL(file)}
+$('#file').addEventListener('change',async e=>{
+  const files=[...e.target.files];if(!files.length||!upMode)return;const v=V(),m=upMode.m;
+  toast(files.length>1?`Subiendo ${files.length} imágenes…`:'Subiendo imagen…',8000);
+  try{
+    if(m==='addview'){const src=await upload(files[0]);const im=await loadImg(src).catch(()=>null);const isP=!!im&&Math.abs(im.naturalWidth/im.naturalHeight-2)<.03;P.views.push({id:uid(),name:isP?'Vista 360°':'Nueva vista',short:isP?'360°':'Vista '+(P.views.length+1),base:src,zones:[],hs:[],plan:null,pano:isP});touch();etab='scene';await go(P.views.length-1,false);toast(isP?'Detectada imagen 360°: arrastra para girar y añade puntos.':'Vista añadida. Dibuja zonas con Rectángulo o Lazo.')}
+    else if(m==='base'){v.base=await upload(files[0]);touch();await compose(false);renderViews();renderEditor();toast('Imagen cambiada')}
+    else if(m==='plan'){P.plan=await upload(files[0]);touch();drawMini();renderEditor();toast('Plano subido')}
+    else if(m==='updimg'){const u=P.updates.find(x=>x.id===upMode.uid);if(!u)return;for(const f of files)u.imgs.push(await upload(f));touch();renderEditor();toast(files.length>1?'Fotos añadidas':'Foto añadida')}
+    else if(m==='newopt'||m==='opt'){const z=v.zones.find(x=>x.id===pick?.id);if(!z)return;let warn=false;
+      const base=await loadImg(v.base);
+      for(const f of files){const src=await upload(f);if(m==='opt'){const o=z.opts.find(x=>x.id===upMode.oid);if(o)o.src=src}else z.opts.push({id:uid(),name:f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),mat:'',price:0,src});
+        const im=await loadImg(src).catch(()=>null);if(im&&Math.abs(im.naturalWidth/im.naturalHeight-base.naturalWidth/base.naturalHeight)>.01)warn=true}
+      toast(warn?'Aviso: alguna variante no tiene la misma proporción que la imagen base':files.length>1?`${files.length} variantes añadidas`:'Variante añadida',4000);
+      touch();compose(false);showPick(false)}
+  }catch(err){toast(err?.message||'No se pudo subir la imagen')}
+});
+async function exportProject(){try{await downloads.save({filename:`${slug(P.title)}.json`,data:JSON.stringify(P,null,2)});toast('Proyecto exportado')}catch(e){if(e?.code!=='declined')toast('No se pudo exportar aquí')}}
+$('#jfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d?.views)||!d.views.length)throw 0;P=migrate(d);vi=0;touch();renderAll();toast('Proyecto importado · puedes deshacer')}catch(err){toast('Ese archivo no es un proyecto válido')}});
+function setEditing(on){
+  editing=on;pick=null;draft=null;preview=null;document.body.classList.toggle('editing',on);setTool(on?tool:'move');if(!on)document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim();
+  $('#bEdit').innerHTML=on?`${I.eye}<span class="t">Ver como cliente</span>`:`${I.edit}<span class="t">Editar</span>`;
+  $('#coach').hidden=true;stopTour();setCmp(false);card.hidden=true;userZoomed=false;if(on&&innerWidth<=900)document.body.classList.add('sheet');renderOv();renderPanel();requestAnimationFrame(()=>{resetView();compose(false)});
+}
+function showPick(scroll=true){const e=$('#pickf');if(!e){if(etab!=='scene'){etab='scene';renderEditor()}return}e.innerHTML=pickForm();fillThumbs(e);if(scroll)e.scrollIntoView({block:'nearest',behavior:'smooth'})}
+
+/* ================= gestos ================= */
+const pts=new Map();let drag=null,pinch=null;
+const pct=(cx,cy)=>{if(isPano())return panoPct(cx,cy);const r=world.getBoundingClientRect();return[+clampN((cx-r.left)/r.width*100,0,100).toFixed(2),+clampN((cy-r.top)/r.height*100,0,100).toFixed(2)]};
+function closeDraft(){
+  if(!draft)return;const d=draft.filter((p,i)=>!i||Math.hypot(p[0]-draft[i-1][0],p[1]-draft[i-1][1])>.4);draft=null;
+  if(d.length<3){renderOv();toast('Marca al menos tres puntos');return}
+  const z={id:uid(),name:'Nueva zona',pts:d,f:12,opts:[{id:uid(),name:'Actual',mat:'',price:0,src:null}]};V().zones.push(z);pick={k:'zone',id:z.id};touch();setTool('move');renderEditor();renderOv();showPick();toast('Zona creada. Ahora sube sus variantes.');
+}
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#top,#views,#mini,#card,#bSheet,#coach,#cmpCtl'))return;
+  if(e.target.closest('#cmpBar')){drag={k:'cmp'};stage.setPointerCapture(e.pointerId);return}
+  if(!editing&&e.target.closest('.hs,.zt'))return;
+  stopTour();$('#coach').hidden=true;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s,fov};drag=null;return}
+  const v=V(),[px,py]=pct(e.clientX,e.clientY);
+  if(editing){
+    const z=pick?.k==='zone'&&v.zones.find(q=>q.id===pick.id);
+    const vx=e.target.closest('[data-vx]'),mp=e.target.closest('[data-mp]'),hs=e.target.closest('.hs'),pg=e.target.closest('polygon[data-z],path[data-z]');
+    if(tool==='lasso'){
+      if(!draft)draft=[];
+      if(draft.length>=3&&Math.hypot(px-draft[0][0],py-draft[0][1])<1.6){closeDraft();return}
+      draft.push([px,py]);renderOv();return}
+    if(z&&vx){drag={k:'vx',z,i:+vx.dataset.vx};return}
+    if(z&&mp){const i=+mp.dataset.mp;z.pts.splice(i+1,0,[px,py]);drag={k:'vx',z,i:i+1,moved:true};renderOv();return}
+    if(hs){pick={k:'hs',id:hs.dataset.h};drag={k:'hs',p:v.hs.find(q=>q.id===pick.id),sx:e.clientX,sy:e.clientY};renderOv();showPick();return}
+    if(pg&&tool!=='rect'){const zz=v.zones.find(q=>q.id===pg.dataset.z);const same=pick?.id===zz.id;pick={k:'zone',id:zz.id};drag={k:'zn',z:zz,sx:px,sy:py,o:zz.pts.map(p=>[...p])};renderOv();if(!same)showPick();return}
+    if(tool==='info'||tool==='go'){const id=uid(),other=P.views.find(q=>q.id!==v.id);
+      v.hs.push(tool==='go'?{id,t:'go',x:px,y:py,title:other?'Ir a '+(other.short||other.name).toLowerCase():'Ir a otra vista',to:other?.id||v.id}:{id,t:'info',x:px,y:py,cat:'Mobiliario',title:'Nuevo punto',desc:'',tags:[]});
+      pick={k:'hs',id};touch();renderOv();showPick();setTimeout(()=>panel.querySelector('#pickf input')?.select(),300);return}
+    if(tool==='rect'){const zz={id:uid(),name:'Nueva zona',pts:R(px,py,0,0),f:12,opts:[{id:uid(),name:'Actual',mat:'',price:0,src:null}]};v.zones.push(zz);pick={k:'zone',id:zz.id};drag={k:'rect',z:zz,ax:px,ay:py};renderOv();return}
+    if(pick){pick=null;renderOv();showPick(false)}
+  }
+  drag={k:'pan',sx:e.clientX,sy:e.clientY,tx,ty,yaw,pitch,moved:false};stage.classList.add('grabbing');
+});
+stage.addEventListener('pointermove',e=>{
+  if(drag?.k==='cmp'){const r=stage.getBoundingClientRect();cmpX=clampN((e.clientX-r.left)/r.width,.02,.98);placeCmp();return}
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size===2){const[a,b]=[...pts.values()],r=stage.getBoundingClientRect();userZoomed=true;if(isPano()){fov=clampN(pinch.fov*pinch.d/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),30,105);renderPano(.5);return}zoomAt((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);return}
+  if(!drag)return;const[px,py]=pct(e.clientX,e.clientY);
+  if(drag.k==='pan'&&isPano()){const k=fov/stage.clientWidth;yaw=drag.yaw-(e.clientX-drag.sx)*k;pitch=clampN(drag.pitch+(e.clientY-drag.sy)*k,-85,85);if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.moved=true;renderPano(.5)}
+  else if(drag.k==='pan'){tx=drag.tx+e.clientX-drag.sx;ty=drag.ty+e.clientY-drag.sy;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.moved=true;layout()}
+  else if(drag.k==='hs'){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3)drag.moved=true;if(drag.moved){drag.p.x=px;drag.p.y=py;if(isPano()){const el=pov.querySelector(`[data-h="${drag.p.id}"]`);if(el){el.dataset.px=px;el.dataset.py=py}placePano()}else{const el=ov.querySelector(`[data-h="${drag.p.id}"]`);if(el){el.style.left=px+'%';el.style.top=py+'%'}}}}
+  else if(drag.k==='zn'){drag.moved=true;const dx=px-drag.sx,dy=py-drag.sy;const b={xs:drag.o.map(p=>p[0]),ys:drag.o.map(p=>p[1])};const ddx=clampN(dx,-Math.min(...b.xs),100-Math.max(...b.xs)),ddy=clampN(dy,-Math.min(...b.ys),100-Math.max(...b.ys));drag.z.pts=drag.o.map(p=>[+(p[0]+ddx).toFixed(2),+(p[1]+ddy).toFixed(2)]);renderOv()}
+  else if(drag.k==='vx'){drag.moved=true;drag.z.pts[drag.i]=[px,py];renderOv()}
+  else if(drag.k==='rect'){const x=Math.min(drag.ax,px),y=Math.min(drag.ay,py);drag.z.pts=R(x,y,Math.abs(px-drag.ax),Math.abs(py-drag.ay));renderOv()}
+});
+function endPtr(e){
+  pts.delete(e.pointerId);if(pts.size<2)pinch=null;stage.classList.remove('grabbing');
+  if(!drag)return;const d=drag;drag=null;
+  if(d.k==='hs'&&d.moved)touch();
+  if((d.k==='zn'||d.k==='vx')&&d.moved){touch();compose(false);showPick(false)}
+  if(d.k==='rect'){const b=bbox(d.z);if(b.w<1.5||b.h<1.5){V().zones=V().zones.filter(q=>q.id!==d.z.id);pick=null;renderOv();return}touch();compose(false);setTool('move');renderEditor();renderOv();showPick();toast('Zona creada. Ahora sube sus variantes.')}
+}
+stage.addEventListener('pointerup',endPtr);stage.addEventListener('pointercancel',endPtr);
+stage.addEventListener('wheel',e=>{e.preventDefault();stopTour();userZoomed=true;if(isPano()){fov=clampN(fov*Math.exp(e.deltaY*.0012),30,105);renderPano(.5);return}const r=stage.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,s*Math.exp(-e.deltaY*.0015))},{passive:false});
+stage.addEventListener('dblclick',e=>{
+  if(editing){if(tool==='lasso'&&draft){closeDraft();return}const vx=e.target.closest('[data-vx]');const z=pick?.k==='zone'&&V().zones.find(q=>q.id===pick.id);if(vx&&z&&z.pts.length>3){z.pts.splice(+vx.dataset.vx,1);touch();renderOv();compose(false)}return}
+  if(e.target.closest('.ui,.hs,.zt'))return;if(isPano()){fov=fov>50?fov*.6:80;renderPano(1);return}const r=stage.getBoundingClientRect();userZoomed=true;s>coverS()*1.4?resetView():zoomAt(e.clientX-r.left,e.clientY-r.top,s*1.8)});
+const ovClick=e=>{
+  if(editing)return;
+  const h=e.target.closest('.hs');if(h){const p=V().hs.find(q=>q.id===h.dataset.h);if(!p)return;if(p.t==='go'){const i=P.views.findIndex(q=>q.id===p.to);if(i>=0)go(i)}else openCard(p);return}
+  const zt=e.target.closest('.zt');if(zt){if(ctab!=='opts'){ctab='opts';renderPanel()}if(innerWidth<=900)document.body.classList.add('sheet');focusZone(zt.dataset.zt);const sec=panel.querySelector(`[data-zs="${zt.dataset.zt}"]`);sec?.scrollIntoView({behavior:'smooth',block:'start'});hl(zt.dataset.zt);setTimeout(()=>hl(null),1600)}
+};
+const ovOver=e=>{if(editing)return;const zt=e.target.closest('.zt');hl(zt?.dataset.zt)};
+for(const el of[ov,pov]){el.addEventListener('click',ovClick);el.addEventListener('mouseover',ovOver)}
+
+/* ================= comparador, recorrido y botones ================= */
+function placeCmp(){
+  const W=stage.clientWidth,x=cmpX*W;$('#cmpBar').style.left=x+'px';
+  if(isPano()){if(cmp)renderPano(drag?.k==='cmp'?.5:1);return}
+  const p=clampN((x-tx)/(iw*s)*100,0,100),cp=cmp?`inset(0 0 0 ${p}%)`:'none';cv.style.clipPath=cp;fade.style.clipPath=cp;orig.style.visibility=cmp?'visible':'hidden';
+}
+function setCmp(on){
+  cmp=on;document.body.classList.toggle('cmp',on);$('#bCmp').classList.toggle('on',on);if(on)hl(null);
+  $('#cmpSel').innerHTML=`<option value="orig">Original</option>${P.looks.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}`;
+  if(cmpWith!=='orig'&&!P.looks.some(l=>l.id===cmpWith))cmpWith='orig';$('#cmpSel').value=cmpWith;
+  $('#clA').textContent=cmpWith==='orig'?'Original':P.looks.find(l=>l.id===cmpWith)?.name||'';placeCmp();compose(false);
+}
+$('#cmpSel').addEventListener('change',e=>{cmpWith=e.target.value;setCmp(true)});
+let raf=0,t0=0;
+function stopTour(){if(!tour)return;tour=false;cancelAnimationFrame(raf);btns()}
+function startTour(){tourYaw=yaw;tour=true;setCmp(false);card.hidden=true;$('#coach').hidden=true;s=coverS()*1.12;layout();t0=performance.now();btns();raf=requestAnimationFrame(step)}
+let tourYaw=0;
+function step(t){
+  if(!tour)return;const p=(t-t0)/16000;
+  if(p<1&&isPano()){if(p<.001)tourYaw=yaw;yaw=tourYaw+p*200;renderPano(.6);raf=requestAnimationFrame(step);return}
+  if(p>=1){go((vi+1)%P.views.length).then(()=>{if(!tour)return;s=coverS()*1.12;t0=performance.now();raf=requestAnimationFrame(step)});return}
+  const W=stage.clientWidth,H=stage.clientHeight,e=(1-Math.cos(Math.PI*p))/2;
+  tx=(W-iw*s)*e;ty=(H-ih*s)/2;layout();raf=requestAnimationFrame(step);
+}
+function btns(){
+  $('#bTour').innerHTML=tour?`${I.pause}<span class="t">Pausar</span>`:`${I.play}<span class="t">Recorrido</span>`;$('#bTour').setAttribute('aria-label',tour?'Pausar recorrido':'Recorrido automático');
+  $('#bPts').innerHTML=`${I.pin}<span class="t">${showPts?'Ocultar puntos':'Mostrar puntos'}</span>`;$('#bPts').classList.toggle('on',!showPts);$('#bPts').setAttribute('aria-label',showPts?'Ocultar puntos':'Mostrar puntos');
+  $('#bCmp').innerHTML=`${I.cmp}<span class="t">Comparar</span>`;$('#bCmp').setAttribute('aria-label','Comparar');
+  $('#bReset').innerHTML=I.reset;$('#bReset').setAttribute('aria-label','Restablecer encuadre');
+  $('#bFull').innerHTML=I.full;$('#bFull').setAttribute('aria-label','Pantalla completa');$('#cmpBar button').innerHTML=I.lr;
+}
+$('#bTour').onclick=()=>tour?stopTour():startTour();
+$('#bPts').onclick=()=>{showPts=!showPts;document.body.classList.toggle('nopts',!showPts);btns()};
+$('#bCmp').onclick=()=>{stopTour();setCmp(!cmp);if(cmp)card.hidden=true};
+$('#bReset').onclick=()=>{stopTour();userZoomed=false;resetView()};
+$('#bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){toast('La pantalla completa no está disponible aquí')}};
+$('#bEdit').onclick=()=>setEditing(!editing);
+$('#bSheet').onclick=()=>{document.body.classList.toggle('sheet');$('#coach').hidden=true;layout()};
+document.addEventListener('keydown',e=>{
+  if(!$('#pb').hidden){if(e.key==='Escape')$('#pb').hidden=true;return}
+  if(!lb.hidden){if(e.key==='Escape')lb.hidden=true;if(e.key==='ArrowRight')lb.querySelector('.nx')?.click();if(e.key==='ArrowLeft')lb.querySelector('.pv')?.click();return}
+  const typing=e.target.closest?.('input,textarea,select');
+  if(editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!typing){e.preventDefault();undo(e.shiftKey);return}
+  if(editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&!typing){e.preventDefault();undo(true);return}
+  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(editing&&draft){if(k==='enter'){closeDraft();return}if(k==='escape'){draft=null;renderOv();return}if(k==='backspace'){draft.pop();renderOv();return}}
+  if(editing&&pick&&k.startsWith('arrow')){e.preventDefault();const st=e.shiftKey?1:.2,dx=k==='arrowleft'?-st:k==='arrowright'?st:0,dy=k==='arrowup'?-st:k==='arrowdown'?st:0;const v=V();
+    if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);p.x=clampN(p.x+dx,0,100);p.y=clampN(p.y+dy,0,100)}else{const z=v.zones.find(q=>q.id===pick.id);z.pts=z.pts.map(p=>[clampN(+(p[0]+dx).toFixed(2),0,100),clampN(+(p[1]+dy).toFixed(2),0,100)])}
+    renderOv();touch('nudge'+pick.id);clearTimeout(window.__nz);window.__nz=setTimeout(()=>compose(false),250);return}
+  if(k==='arrowright')go((vi+1)%P.views.length);else if(k==='arrowleft')go((vi-1+P.views.length)%P.views.length);
+  else if(k==='m')openPlan();else if(k==='r')$('#bReset').click();else if(k==='p')$('#bPts').click();else if(k==='f')$('#bFull').click();
+  else if(k==='c'&&!editing)$('#bCmp').click();else if(k==='t'&&!editing)$('#bTour').click();
+  else if(k==='e'&&canEdit)setEditing(!editing);
+  else if(editing&&['1','2','3','4','5','6'].includes(k)&&etab==='scene'){setTool(TOOLS[+k-1][0]);renderEditor()}
+  else if(k==='escape'){card.hidden=true;$('#coach').hidden=true;document.body.classList.remove('sheet');if(cmp)setCmp(false);if(editing&&pick){pick=null;renderOv();showPick(false)}}
+  else if((k==='delete'||k==='backspace')&&editing&&pick){panel.querySelector('[data-del]')?.click()}
+});
+
+/* ================= arranque ================= */
+function fixSel(){for(const v of P.views)for(const z of v.zones)if(sel[z.id]&&!z.opts.some(o=>o.id===sel[z.id]))delete sel[z.id];if(vi>=P.views.length)vi=0}
+function renderAll(){$('#pname').textContent=P.title;$('#vname').textContent=V().name;btns();renderViews();renderOv();renderPanel();drawMini();compose(false)}
+{const m=/^#vista-(\d+)$/.exec(location.hash);if(m&&+m[1]>=1&&+m[1]<=P.views.length)vi=+m[1]-1}
+renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
+(async()=>{
+  if(!window.claude?.use)return;
+  [db,assets,user,downloads]=await Promise.all(['db','assets','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
+  if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}}
+  if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`}
+  if(!db){loaded=true;renderPanel();return}
+  const tm=setTimeout(()=>toast('Tardando en cargar el proyecto guardado…'),10000);
+  db.doc('project/main').onSnapshot(snap=>{
+    clearTimeout(tm);
+    if(snap.exists){if(editing&&(dirty||saving)){loaded=true;return}
+      const d=structuredClone(snap.data());if(!d?.views?.length){loaded=true;return}
+      if(loaded&&JSON.stringify(d)===cur)return;
+      const first=!loaded;P=migrate(d);loaded=true;fixSel();
+      {const m=/^#vista-(\d+)$/.exec(location.hash);if(first&&m&&+m[1]<=P.views.length)vi=+m[1]-1}
+      resetHist();renderAll();setTimeout(preloadAll,800);
+    }else if(!snap.metadata?.fromCache){loaded=true;renderPanel()}
+  },()=>{clearTimeout(tm);loaded=true;toast('No se pudo leer el proyecto guardado')});
+})();
+}
+</script>
+</body>
+</html>
