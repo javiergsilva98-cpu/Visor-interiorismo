@@ -480,7 +480,7 @@ const saveLocal=()=>{try{localStorage.setItem('iv-sel',JSON.stringify({sel,fav:[
 const V=()=>P.views[vi]||P.views[0];
 const SMALL=Math.min(screen.width,screen.height)*Math.min(devicePixelRatio||1,2)<=1500||!!navigator.connection?.saveData;
 /* Los renders del repo (r/*.jpg) tienen copia WebP: r/x.webp (completa) y r/m/x.webp (para móvil). */
-const webp=k=>{const m=/^r\/([\w-]+)\.jpg$/.exec(k);return m?`r/${SMALL?'m/':''}${m[1]}.webp`:k};
+const webp=k=>{const m=/^(\/?)r\/([\w-]+)\.jpg$/.exec(k);return m?`${m[1]}r/${SMALL?'m/':''}${m[2]}.webp`:k};
 const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):webp(k);
 const optIn=(z,sm)=>z.opts.find(o=>o.id===sm?.[z.id])||z.opts[0];
 const curSel=()=>preview||sel;
