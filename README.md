@@ -5,3 +5,12 @@ Se despliega en Vercel sin build: cada push a `main` publica una versión nueva.
 
 Sin base de datos todavía: favoritos, notas y selección se guardan en el navegador (localStorage).
 El guardado del editor y «Enviar al estudio» llegarán con Supabase en el paso 2.
+
+## Versión pública (sin Claude)
+
+- El cliente envía su selección por **WhatsApp** o **email**, con el resumen ya escrito. El número y el email del estudio se configuran en Editar → Proyecto (`P.contact`). Si están vacíos, el cliente elige a quién enviarla.
+- **Descargar lámina** y **Exportar proyecto** usan la descarga normal del navegador.
+- Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` siguen siendo el original. Para regenerar los WebP: calidad 82 a tamaño completo, y 1400 px de ancho (3072 en 360°) para móvil.
+- Fuentes autoalojadas en `fonts/` (OFL), sin Google Fonts.
+- Textos legales: `aviso-legal.html` y `privacidad.html`. **Faltan los datos del titular** (marcados entre corchetes).
+- Vista previa al compartir: `og.jpg` y etiquetas Open Graph. La URL de la imagen es absoluta (`visor-interiorismo.vercel.app`): hay que cambiarla si se pone dominio propio.
