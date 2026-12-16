@@ -39,7 +39,7 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/public/landing/index.html"
+      "destination": "/public/landing"
     },
     {
       "source": "/landing/:path*",
