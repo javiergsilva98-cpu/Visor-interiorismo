@@ -27,6 +27,11 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` son el original (`public/r/`).
 - Fuentes autoalojadas en `public/fonts/` (OFL). Legales en `public/aviso-legal.html` y `public/privacidad.html` (versión de prueba no comercial). `og.jpg` usa URL absoluta de vercel.app.
 
+## Luz
+
+- Botón **Luz** (tecla L): control de temperatura de luz fría ↔ cálida. Es un filtro de color sobre la imagen (capa con `mix-blend-mode: soft-light`), no gasta renders. No se aplica a la lámina descargada.
+- **Momentos del día** por vista (`v.moments = [{id, name, src}]`): renders con la misma cámara y otra luz (mañana, atardecer, noche). Se añaden en Editar → Escena → Momentos del día. Con un momento activo no se componen las variantes de muebles; al elegir una opción se vuelve a «Día».
+
 ## Desarrollo
 
 ```bash

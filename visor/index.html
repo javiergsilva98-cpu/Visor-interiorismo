@@ -73,8 +73,8 @@ body.isPano #world{display:none}
 </style>
 <div id="app">
 <main id="stage" aria-label="Visor de la estancia">
-  <div id="world"><canvas id="orig"></canvas><canvas id="cv"></canvas><canvas id="fade"></canvas><div id="ov"></div></div>
-  <canvas id="pano"></canvas><canvas id="panoFade"></canvas><div id="pov"></div>
+  <div id="world"><canvas id="orig"></canvas><canvas id="cv"></canvas><canvas id="fade"></canvas><div id="tint" class="tint"></div><div id="ov"></div></div>
+  <canvas id="pano"></canvas><canvas id="panoFade"></canvas><div id="ptint" class="tint"></div><div id="pov"></div>
   <div id="load">Preparando la estancia…</div>
   <div id="top" class="ui">
     <div id="ttl"><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
@@ -82,6 +82,7 @@ body.isPano #world{display:none}
       <button class="gb" id="bTour" title="Recorrido automático (T)"></button>
       <button class="gb" id="bPts" title="Mostrar u ocultar puntos (P)"></button>
       <button class="gb" id="bCmp" title="Comparar (C)"></button>
+      <button class="gb" id="bLight" title="Luz (L)" aria-haspopup="true" aria-expanded="false"></button>
       <button class="gb" id="bReset" title="Restablecer encuadre (R)"></button>
       <button class="gb" id="bFull" title="Pantalla completa (F)"></button>
       <button class="gb pri" id="bEdit" hidden></button>
@@ -115,6 +116,26 @@ body.editing .hs .d::after{display:none}
 .dr.first{width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #fff}
 body.nopts .hs,body.nopts .zt{display:none}
 body.cmp .hs,body.cmp .zt{display:none}
+</style>
+  <div id="lightPop" class="ui" hidden role="dialog" aria-label="Luz de la estancia"></div>
+<style>
+.tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:0;transition:opacity .2s,background-color .2s}
+#ptint{display:none}
+body.isPano #ptint{display:block}
+#lightPop{top:72px;right:14px;z-index:6;width:min(300px,calc(100% - 28px));background:rgba(24,23,22,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;border-radius:16px;padding:14px 16px 16px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-size:14px}
+#lightPop h4{margin:0 0 8px;font-size:13px;font-weight:600;color:#cfc8bd;text-transform:uppercase;letter-spacing:.04em}
+#lightPop input[type=range]{width:100%;margin:4px 0 2px;accent-color:#e9a25a;height:28px}
+#lightPop .lsc{display:flex;justify-content:space-between;font-size:12px;color:#cfc8bd}
+#lightPop .lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+#lightPop .lrow button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;height:32px;padding:0 12px;font-weight:600;font-size:13px}
+#lightPop .moms{display:flex;flex-wrap:wrap;gap:6px}
+#lightPop .moms button{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:99px;height:34px;padding:0 14px;font-weight:600;font-size:13px}
+#lightPop .moms button.on{background:#fff;color:#1c1b19;border-color:#fff}
+#lightPop .lh{margin:8px 0 0;font-size:12px;color:#cfc8bd}
+#lightPop .sep{height:1px;background:rgba(255,255,255,.14);margin:14px 0 12px}
+#bLight.on{background:#fff;color:#1c1b19}
+body.mom:not(.editing) .zt{display:none}
+@media(max-width:1180px){#lightPop{top:120px}}
 </style>
   <div id="card" class="ui" hidden></div>
 <style>
@@ -348,6 +369,7 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const fdate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return s||'';return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})};
 const slug=s=>String(s||'proyecto').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'proyecto';
 const I={
+sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
 play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
 pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
 pin:'<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
@@ -465,7 +487,7 @@ function demoProject(){
 }
 function migrate(p){
   p.views=Array.isArray(p.views)?p.views:[];
-  for(const v of p.views){v.zones=v.zones||[];v.hs=v.hs||[];for(const z of v.zones){if(!Array.isArray(z.pts)||z.pts.length<3)z.pts=R(+z.x||0,+z.y||0,+z.w||10,+z.h||10);delete z.x;delete z.y;delete z.w;delete z.h;z.opts=z.opts?.length?z.opts:[{id:uid(),name:'Actual',src:null,price:0}]}}
+  for(const v of p.views){v.zones=v.zones||[];v.moments=Array.isArray(v.moments)?v.moments:[];v.hs=v.hs||[];for(const z of v.zones){if(!Array.isArray(z.pts)||z.pts.length<3)z.pts=R(+z.x||0,+z.y||0,+z.w||10,+z.h||10);delete z.x;delete z.y;delete z.w;delete z.h;z.opts=z.opts?.length?z.opts:[{id:uid(),name:'Actual',src:null,price:0}]}}
   p.looks=p.looks||[];p.fixed=p.fixed||[];p.updates=p.updates||[];return p;
 }
 
@@ -484,6 +506,17 @@ const webp=k=>{const m=/^(\/?)r\/([\w-]+)\.jpg$/.exec(k);return m?`${m[1]}r/${SM
 const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):webp(k);
 const optIn=(z,sm)=>z.opts.find(o=>o.id===sm?.[z.id])||z.opts[0];
 const curSel=()=>preview||sel;
+/* ===== luz: temperatura (filtro, sin renders) y momentos del día (renders con la misma cámara) ===== */
+let lightT=0;const mom={};
+const curMom=v=>{const id=mom[v?.id];return id?(v.moments||[]).find(m=>m.id===id&&m.src)||null:null};
+function applyTint(){const a=Math.min(1,Math.abs(lightT)/100)*.6,c=lightT>0?'rgb(255,138,40)':'rgb(60,135,255)';
+  document.querySelectorAll('.tint').forEach(t=>{t.style.backgroundColor=c;t.style.opacity=lightT?a:0});
+  const b=$('#bLight');if(b)b.classList.toggle('on',!!lightT||!!curMom(V()))}
+function setMom(id,silent){const v=V();if(id)mom[v.id]=id;else delete mom[v.id];document.body.classList.toggle('mom',!!curMom(v));preview=null;compose(true);renderLight();if(!editing)renderPanel();applyTint();if(!silent&&id)toast('Momento: '+((v.moments||[]).find(m=>m.id===id)?.name||''),1400)}
+function renderLight(){const pop=$('#lightPop');if(!pop||pop.hidden)return;const v=V(),ms=(v.moments||[]).filter(m=>m.src),cm=curMom(v);
+  pop.innerHTML=`<h4>Temperatura de luz</h4><input type="range" id="ltR" min="-100" max="100" step="5" value="${lightT}" aria-label="Temperatura de luz, de fría a cálida"><div class="lsc"><span>Fría</span><span>Neutra</span><span>Cálida</span></div><div class="lrow"><span id="ltV">${lightT?(lightT>0?'Más cálida':'Más fría'):'Como en el render'}</span>${lightT?'<button data-ltreset>Restablecer</button>':''}</div><p class="lh">Simulación orientativa sobre la imagen; no cambia el render.</p>`+
+  (ms.length?`<div class="sep"></div><h4>Momento del día</h4><div class="moms"><button class="${cm?'':'on'}" data-mom="">Día</button>${ms.map(m=>`<button class="${cm?.id===m.id?'on':''}" data-mom="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>${cm&&v.zones.length?'<p class="lh">Las opciones de muebles se ven con la luz de día: al elegir una vuelves a «Día».</p>':''}`:'');}
+function toggleLight(on){const pop=$('#lightPop');on=on??pop.hidden;pop.hidden=!on;$('#bLight').setAttribute('aria-expanded',on);if(on){card.hidden=true;renderLight()}}
 const bbox=z=>{const xs=z.pts.map(p=>p[0]),ys=z.pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}};
 const allZones=()=>P.views.flatMap(v=>v.zones.map(z=>[v,z]));
 const totalOf=sm=>allZones().reduce((t,[,z])=>t+(+optIn(z,sm)?.price||0),0)+P.fixed.reduce((t,f)=>t+(+f.price||0),0);
@@ -511,11 +544,11 @@ function loadImg(k){
 }
 const MAXW=2400;
 const tmpC=document.createElement('canvas'),mskC=document.createElement('canvas');
-async function prepare(v,sm){
-  const base=await loadImg(v.base);
+async function prepare(v,sm,mo){
+  const base=await loadImg(mo?.src||v.base);
   const K=Math.min(1,(v.pano?4096:MAXW)/base.naturalWidth),W=Math.round(base.naturalWidth*K),H=Math.round(base.naturalHeight*K);
   const layers=[];
-  for(const z of v.zones){const o=optIn(z,sm);if(o?.src){try{layers.push([z,await loadImg(o.src)])}catch(e){}}}
+  if(!mo)for(const z of v.zones){const o=optIn(z,sm);if(o?.src){try{layers.push([z,await loadImg(o.src)])}catch(e){}}}
   return{W,H,draw(target){
     if(target.width!==W||target.height!==H){target.width=W;target.height=H}
     const x=target.getContext('2d');x.globalCompositeOperation='source-over';x.drawImage(base,0,0,W,H);
@@ -537,7 +570,7 @@ async function prepare(v,sm){
 const stage=$('#stage'),world=$('#world'),cv=$('#cv'),fade=$('#fade'),orig=$('#orig'),ov=$('#ov'),panel=$('#panel');
 async function compose(fadeIn){
   const v=V(),id=++composeId;let main,cmpP=null;
-  try{main=await prepare(v,curSel());if(cmp)cmpP=await prepare(v,cmpWith==='orig'?{}:P.looks.find(l=>l.id===cmpWith)?.sel||{})}
+  try{main=await prepare(v,curSel(),curMom(v));if(cmp)cmpP=await prepare(v,cmpWith==='orig'?{}:P.looks.find(l=>l.id===cmpWith)?.sel||{})}
   catch(e){if(id===composeId){$('#load').hidden=false;$('#load').textContent='No se pudo cargar la imagen de esta vista'}return}
   if(id!==composeId)return;
   if(v.pano){
@@ -560,7 +593,7 @@ async function compose(fadeIn){
   layout();
 }
 let prevT;
-function setPreview(sm){clearTimeout(prevT);prevT=setTimeout(()=>{preview=sm;compose(true)},sm?40:120)}
+function setPreview(sm){if(sm&&curMom(V()))return;clearTimeout(prevT);prevT=setTimeout(()=>{preview=sm;compose(true)},sm?40:120)}
 async function preloadAll(){
   /* En móvil solo se precargan las opciones de la vista actual; el resto, al entrar en cada vista. */
   const list=[];for(const v of SMALL?[V()]:[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of z.opts)if(o.src)list.push(o.src)}
@@ -720,6 +753,7 @@ async function go(i,fadeIt=true){if(SMALL)setTimeout(preloadAll,900);
   vi=i;card.hidden=true;pick=null;draft=null;userZoomed=false;preview=null;
   $('#vname').textContent=V().name;
   try{const want='vista-'+(i+1);if(location.hash.slice(1)!==want)location.replace('#'+want)}catch(e){}
+  document.body.classList.toggle('mom',!!curMom(V()));renderLight();applyTint();
   renderViews();renderOv();renderPanel();drawMini();
   await compose(fadeIt);resetView();
   document.querySelector('#views .on')?.scrollIntoView({inline:'nearest',block:'nearest'});
@@ -817,6 +851,7 @@ function renderPanel(){
     h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small><h2>${esc(v.name)}</h2><p>${canHover?'Pasa el ratón por una opción para verla en la imagen y pulsa para elegirla.':'Pulsa una opción y la verás en la imagen al momento.'} Marca con el corazón lo que más te guste.</p></div>`;
     if(P.demo)h+='<p class="demo warn"><b>Versión de prueba · proyecto de demostración.</b> Las dos sillas del comedor son renders reales. Los colores del sofá y del mueble TV son simulaciones y todos los precios son orientativos: no son una oferta.</p>';
     h+=`<p class="demo" id="mlTxt" style="color:var(--acc);font-weight:600"${ml?'':' hidden'}>${ml?`Estás viendo la propuesta «${esc(ml.name)}»`:''}</p>`;
+    {const cm=curMom(v);if(cm&&v.zones.length)h+=`<p class="demo">Estás viendo el momento «${esc(cm.name)}». Al elegir una opción vuelves a la luz de día. <button class="btn sm" data-day>Volver a día</button></p>`}
     if(!v.zones.length)h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Recorre las otras vistas para ver opciones.</p></div>';
     for(const z of v.zones){const c=optIn(z,sel);
       h+=`<div class="sec" data-zs="${z.id}"><h3>${esc(z.name)}<span>${z.opts.length} opciones</span></h3><div class="opts">${z.opts.map(o=>{const lk=safeLink(o.link);return `<div class="opt${o.id===c.id?' on':''}" role="button" tabindex="0" aria-pressed="${o.id===c.id}" data-z="${z.id}" data-o="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><span class="ck">${I.check}</span><button class="fav${fav.has(o.id)?' on':''}" data-f="${o.id}" aria-label="Favorito: ${esc(o.name)}" aria-pressed="${fav.has(o.id)}">${I.heart}</button><b>${esc(o.name)}</b>${o.mat?`<small>${esc(o.mat)}</small>`:''}${o.lead?`<small>Entrega: ${esc(o.lead)}</small>`:''}${o.price||lk?`<div class="pr"><span>${o.price?eur(o.price):''}</span>${lk?`<a href="${esc(lk)}" target="_blank" rel="noopener" data-lnk>Ficha ↗</a>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
@@ -844,6 +879,7 @@ function refreshSum(){
   $('#bSheet').innerHTML=`${I.sl}<span>Personalizar · ${eur(totalOf(sel))}</span>`;
 }
 function choose(zid,oid){
+  if(curMom(V())){delete mom[V().id];document.body.classList.remove('mom');renderLight();applyTint();toast('Vuelta a la luz de día para ver el cambio',1800)}
   sel[zid]=oid;preview=null;clearTimeout(prevT);saveLocal();if(!tour&&!canHover)focusZone(zid);
   panel.querySelectorAll(`.opt[data-z="${zid}"]`).forEach(e=>{const on=e.dataset.o===oid;e.classList.toggle('on',on);e.setAttribute('aria-pressed',on)});
   compose(true);refreshSum();
@@ -856,6 +892,7 @@ panel.addEventListener('click',async e=>{
   if(e.target.closest('[data-lnk]'))return;
   const f=e.target.closest('[data-f]');
   if(f){e.stopPropagation();const id=f.dataset.f;fav.has(id)?fav.delete(id):fav.add(id);f.classList.toggle('on');f.setAttribute('aria-pressed',fav.has(id));saveLocal();refreshSum();return}
+  if(e.target.closest('[data-day]')){setMom('');return}
   const o=e.target.closest('.opt');if(o){choose(o.dataset.z,o.dataset.o);return}
   const ap=e.target.closest('[data-apply]');if(ap){const l=P.looks.find(q=>q.id===ap.dataset.apply);if(l)applySel(l.sel,`Propuesta «${l.name}» aplicada`);return}
   const cl=e.target.closest('[data-cmpl]');if(cl){cmpWith=cl.dataset.cmpl;setCmp(true);if(innerWidth<=900)document.body.classList.remove('sheet');return}
@@ -934,6 +971,7 @@ function renderEditor(){
 function edScene(){
   const v=V();
   return `<div class="sec"><h3>Vista ${vi+1} de ${P.views.length}</h3><label>Nombre de la vista<input type="text" data-k="vname" value="${esc(v.name)}"></label><label>Nombre corto (miniatura)<input type="text" data-k="vshort" value="${esc(v.short||'')}"></label><label style="display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" data-k="vpano" ${v.pano?'checked':''} style="width:20px;height:20px">Imagen 360° (panorámica 2:1)</label><div class="brow"><button class="btn sm" data-up="base">Cambiar imagen base</button></div></div>
+  <div class="sec"><h3>Momentos del día<span>${v.moments.length}</span></h3><p class="hint">Renders de esta vista con la misma cámara y otra luz (mañana, atardecer, noche). El cliente los elige en «Luz». Con un momento activo no se aplican las variantes de muebles.</p>${v.moments.map(m=>`<div class="orow" data-mo="${esc(m.id)}"><img alt="" data-ph="${esc(m.src)}"><div><input type="text" data-mon="${esc(m.id)}" value="${esc(m.name)}" aria-label="Nombre del momento"><div class="brow" style="margin-top:6px"><button class="btn sm" data-up="momimg" data-oid="${esc(m.id)}">Cambiar render</button><button class="btn sm dan" data-delmom="${esc(m.id)}">Quitar</button></div></div></div>`).join('')}<div class="brow"><button class="btn sm" data-up="moment">${I.plus}Añadir momentos</button></div></div>
   <div class="sec"><h3>Herramienta</h3><div class="seg">${TOOLS.map(t=>`<button class="${tool===t[0]?'on':''}" data-tool="${t[0]}">${t[2]}${t[1]}</button>`).join('')}</div><p class="hint">${HINT[tool]}</p>
   ${tool==='plan'?`<div style="margin-top:12px">${P.plan?'':'<p class="mut" style="margin-bottom:8px">Primero sube un plano en la pestaña Proyecto.</p>'}${v.plan?`<label>Dirección de la mirada<input type="range" min="-180" max="180" data-k="pa" value="${v.plan.a||0}"></label>`:'<p class="mut">Esta vista aún no está situada en el plano.</p>'}</div>`:''}</div>
   <div class="sec" id="pickf">${pickForm()}</div>`;
@@ -981,6 +1019,7 @@ async function loadSelections(){
 const val2tags=s2=>s2.split(',').map(x=>x.trim()).filter(Boolean);
 panel.addEventListener('input',e=>{
   if(!editing)return;const t=e.target,v=V();
+  if(t.dataset.mon){const m=v.moments.find(x=>x.id===t.dataset.mon);if(m){m.name=t.value;touch('mon')}return}
   if(t.dataset.k){const k=t.dataset.k,val=t.value;
     if(k==='title'){P.title=val;$('#pname').textContent=val}
     if(k==='studio')P.studio=val;
@@ -1028,9 +1067,10 @@ panel.addEventListener('click',e=>{
   if(q('[data-del]')&&pick){if(pick.k==='hs')v.hs=v.hs.filter(x=>x.id!==pick.id);else{v.zones=v.zones.filter(x=>x.id!==pick.id);compose(false)}pick=null;touch();renderOv();showPick(false);return}
   const om=q('[data-omv]');if(om&&pick){const z=v.zones.find(x=>x.id===pick.id);const[i,d]=om.dataset.omv.split('|').map(Number);const j=i+d;if(j<1)return;[z.opts[i],z.opts[j]]=[z.opts[j],z.opts[i]];touch();showPick(false);return}
   const dop=q('[data-delopt]');if(dop&&pick){const z=v.zones.find(x=>x.id===pick.id);z.opts=z.opts.filter(o=>o.id!==dop.dataset.delopt);touch();compose(false);showPick(false);return}
+  const dm=q('[data-delmom]');if(dm){v.moments=v.moments.filter(m=>m.id!==dm.dataset.delmom);if(mom[v.id]===dm.dataset.delmom)setMom('',true);touch();renderEditor();return}
   const up=q('[data-up]');if(up){
     if(!assets&&window.claude?.use&&db)toast('Para subir imágenes necesitas permiso de edición');
-    upMode={m:up.dataset.up,oid:up.dataset.oid,uid:up.dataset.uid2};const f=$('#file');f.multiple=['newopt','updimg'].includes(up.dataset.up);f.value='';f.click()}
+    upMode={m:up.dataset.up,oid:up.dataset.oid,uid:up.dataset.uid2};const f=$('#file');f.multiple=['newopt','updimg','moment'].includes(up.dataset.up);f.value='';f.click()}
 });
 function confirmTwice(btn,msg){if(btn.dataset.armed)return true;btn.dataset.armed='1';const t=btn.textContent;btn.textContent=msg;setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=t}},3000);return false}
 async function upload(file){if(assets){const r=await assets.upload(file);return 'a:'+r.id}return URL.createObjectURL(file)}
@@ -1040,6 +1080,10 @@ $('#file').addEventListener('change',async e=>{
   try{
     if(m==='addview'){const src=await upload(files[0]);const im=await loadImg(src).catch(()=>null);const isP=!!im&&Math.abs(im.naturalWidth/im.naturalHeight-2)<.03;P.views.push({id:uid(),name:isP?'Vista 360°':'Nueva vista',short:isP?'360°':'Vista '+(P.views.length+1),base:src,zones:[],hs:[],plan:null,pano:isP});touch();etab='scene';await go(P.views.length-1,false);toast(isP?'Detectada imagen 360°: arrastra para girar y añade puntos.':'Vista añadida. Dibuja zonas con Rectángulo o Lazo.')}
     else if(m==='base'){v.base=await upload(files[0]);touch();await compose(false);renderViews();renderEditor();toast('Imagen cambiada')}
+    else if(m==='moment'||m==='momimg'){const base=await loadImg(v.base);let warn=false;
+      for(const f of files){const src=await upload(f);if(m==='momimg'){const mo=v.moments.find(x=>x.id===upMode.oid);if(mo)mo.src=src}else{const nm=f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ');v.moments.push({id:uid(),name:/noche/i.test(nm)?'Noche':/atardecer|tarde/i.test(nm)?'Atardecer':/ma(ñ|n)ana/i.test(nm)?'Mañana':nm,src})}
+        const im=await loadImg(src).catch(()=>null);if(im&&Math.abs(im.naturalWidth/im.naturalHeight-base.naturalWidth/base.naturalHeight)>.01)warn=true}
+      touch();renderEditor();if(curMom(v))compose(false);toast(warn?'Aviso: algún momento no tiene la misma proporción que la imagen base':'Momento añadido',3000)}
     else if(m==='plan'){P.plan=await upload(files[0]);touch();drawMini();renderEditor();toast('Plano subido')}
     else if(m==='updimg'){const u=P.updates.find(x=>x.id===upMode.uid);if(!u)return;for(const f of files)u.imgs.push(await upload(f));touch();renderEditor();toast(files.length>1?'Fotos añadidas':'Foto añadida')}
     else if(m==='newopt'||m==='opt'){const z=v.zones.find(x=>x.id===pick?.id);if(!z)return;let warn=false;
@@ -1068,7 +1112,7 @@ function closeDraft(){
   const z={id:uid(),name:'Nueva zona',pts:d,f:12,opts:[{id:uid(),name:'Actual',mat:'',price:0,src:null}]};V().zones.push(z);pick={k:'zone',id:z.id};touch();setTool('move');renderEditor();renderOv();showPick();toast('Zona creada. Ahora sube sus variantes.');
 }
 stage.addEventListener('pointerdown',e=>{
-  if(e.target.closest('#top,#views,#mini,#card,#bSheet,#coach,#cmpCtl'))return;
+  if(e.target.closest('#top,#views,#mini,#card,#bSheet,#coach,#cmpCtl,#lightPop'))return;
   if(e.target.closest('#cmpBar')){drag={k:'cmp'};stage.setPointerCapture(e.pointerId);return}
   if(!editing&&e.target.closest('.hs,.zt'))return;
   stopTour();$('#coach').hidden=true;
@@ -1154,11 +1198,16 @@ function btns(){
   $('#bTour').innerHTML=tour?`${I.pause}<span class="t">Pausar</span>`:`${I.play}<span class="t">Recorrido</span>`;$('#bTour').setAttribute('aria-label',tour?'Pausar recorrido':'Recorrido automático');
   $('#bPts').innerHTML=`${I.pin}<span class="t">${showPts?'Ocultar puntos':'Mostrar puntos'}</span>`;$('#bPts').classList.toggle('on',!showPts);$('#bPts').setAttribute('aria-label',showPts?'Ocultar puntos':'Mostrar puntos');
   $('#bCmp').innerHTML=`${I.cmp}<span class="t">Comparar</span>`;$('#bCmp').setAttribute('aria-label','Comparar');
+  $('#bLight').innerHTML=`${I.sun}<span class="t">Luz</span>`;$('#bLight').setAttribute('aria-label','Luz');
   $('#bReset').innerHTML=I.reset;$('#bReset').setAttribute('aria-label','Restablecer encuadre');
   $('#bFull').innerHTML=I.full;$('#bFull').setAttribute('aria-label','Pantalla completa');$('#cmpBar button').innerHTML=I.lr;
 }
 $('#bTour').onclick=()=>tour?stopTour():startTour();
 $('#bPts').onclick=()=>{showPts=!showPts;document.body.classList.toggle('nopts',!showPts);btns()};
+$('#bLight').onclick=e=>{e.stopPropagation();toggleLight()};
+$('#lightPop').addEventListener('input',e=>{if(e.target.id==='ltR'){lightT=+e.target.value;applyTint();const t=$('#ltV');if(t)t.textContent=lightT?(lightT>0?'Más cálida':'Más fría'):'Como en el render';if(!!lightT!==!!$('#lightPop [data-ltreset]'))renderLight()}});
+$('#lightPop').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-ltreset]')){lightT=0;applyTint();renderLight();return}const m=e.target.closest('[data-mom]');if(m)setMom(m.dataset.mom)});
+document.addEventListener('pointerdown',e=>{const pop=$('#lightPop');if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('#bLight'))toggleLight(false)});
 $('#bCmp').onclick=()=>{stopTour();setCmp(!cmp);if(cmp)card.hidden=true};
 $('#bReset').onclick=()=>{stopTour();userZoomed=false;resetView()};
 $('#bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){toast('La pantalla completa no está disponible aquí')}};
@@ -1178,10 +1227,10 @@ document.addEventListener('keydown',e=>{
     renderOv();touch('nudge'+pick.id);clearTimeout(window.__nz);window.__nz=setTimeout(()=>compose(false),250);return}
   if(k==='arrowright')go((vi+1)%P.views.length);else if(k==='arrowleft')go((vi-1+P.views.length)%P.views.length);
   else if(k==='m')openPlan();else if(k==='r')$('#bReset').click();else if(k==='p')$('#bPts').click();else if(k==='f')$('#bFull').click();
-  else if(k==='c'&&!editing)$('#bCmp').click();else if(k==='t'&&!editing)$('#bTour').click();
+  else if(k==='l'&&!editing)toggleLight();else if(k==='c'&&!editing)$('#bCmp').click();else if(k==='t'&&!editing)$('#bTour').click();
   else if(k==='e'&&canEdit)setEditing(!editing);
   else if(editing&&['1','2','3','4','5','6'].includes(k)&&etab==='scene'){setTool(TOOLS[+k-1][0]);renderEditor()}
-  else if(k==='escape'){card.hidden=true;$('#coach').hidden=true;document.body.classList.remove('sheet');if(cmp)setCmp(false);if(editing&&pick){pick=null;renderOv();showPick(false)}}
+  else if(k==='escape'){card.hidden=true;$('#lightPop').hidden=true;$('#coach').hidden=true;document.body.classList.remove('sheet');if(cmp)setCmp(false);if(editing&&pick){pick=null;renderOv();showPick(false)}}
   else if((k==='delete'||k==='backspace')&&editing&&pick){panel.querySelector('[data-del]')?.click()}
 });
 
