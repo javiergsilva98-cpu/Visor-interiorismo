@@ -1,6 +1,10 @@
 # Visor de interiorismo
 
-Prototipo estático del visor interactivo (`demo.html`, servido en `/demo`, y los renders en `r/`). La home `/` es la landing de ejemplo en `public/landing/` (rewrite en `vercel.json`).
+Prototipo estático del visor interactivo. La home `/` es la landing de ejemplo en `public/landing/` (rewrite en `vercel.json`).
+
+- `/proyectos/demo` (`proyectos/demo.html`): visor con los renders de un proyecto real (`r/`). No enlazado desde la landing y con `noindex, nofollow`.
+- `/demo` (`public/demo/index.html`, rewrite en `vercel.json`): reservado para la demo oficial con una vivienda ficticia. De momento es una página de «demo en preparación».
+
 Se despliega en Vercel sin build: cada push a `main` publica una versión nueva.
 
 Sin base de datos todavía: favoritos, notas y selección se guardan en el navegador (localStorage).

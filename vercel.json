@@ -32,6 +32,10 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },
@@ -41,6 +45,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/proyectos/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
@@ -53,6 +66,10 @@
     {
       "source": "/landing/:path*",
       "destination": "/public/landing/:path*"
+    },
+    {
+      "source": "/demo",
+      "destination": "/public/demo"
     }
   ]
 }
