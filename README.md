@@ -18,3 +18,8 @@ El guardado del editor y «Enviar al estudio» llegarán con Supabase en el paso
 - Fuentes autoalojadas en `fonts/` (OFL), sin Google Fonts.
 - Textos legales: `aviso-legal.html` y `privacidad.html`, en modo «versión de prueba no comercial». Antes de vender hay que añadir los datos del titular. El sitio lleva `noindex` mientras dure la fase de pruebas.
 - Vista previa al compartir: `og.jpg` y etiquetas Open Graph. La URL de la imagen es absoluta (`visor-interiorismo.vercel.app`): hay que cambiarla si se pone dominio propio.
+
+## Luz
+
+- Botón **Luz** (tecla L): control de temperatura de luz fría ↔ cálida. Es un filtro de color sobre la imagen (capa con `mix-blend-mode: soft-light`), no gasta renders. No se aplica a la lámina descargada.
+- **Momentos del día** por vista (`v.moments = [{id, name, src}]`): renders con la misma cámara y otra luz (mañana, atardecer, noche). Se añaden en Editar → Escena → Momentos del día. Con un momento activo no se componen las variantes de muebles; al elegir una opción se vuelve a «Día».
