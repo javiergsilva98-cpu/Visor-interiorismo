@@ -6,8 +6,9 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 
 | Ruta | Qué es |
 | --- | --- |
-| `/` | Landing (si existe `public/landing/index.html`); si no, la demo |
-| `/demo` | Visor de ejemplo sin base de datos (favoritos y notas en el navegador) |
+| `/` | Landing de ejemplo (`public/landing/`) |
+| `/demo` | Página «demo en preparación» (`public/demo/index.html`); aquí irá la demo oficial con vivienda ficticia |
+| `/proyectos/demo` | Visor con los renders del proyecto real, sin base de datos (envío por WhatsApp o email), `noindex` |
 | `/iniciar-sesion` | Acceso del estudio por enlace mágico (sin contraseñas) |
 | `/<estudio>` | Panel privado del estudio: crear, publicar y compartir proyectos |
 | `/<estudio>/<proyecto>` | Visor con datos reales: editor para el estudio, «Enviar al estudio» para clientes |
@@ -19,6 +20,12 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - Los clientes no tienen cuenta: al enviar su selección se crea una sesión anónima de Supabase.
 - Renders subidos: bucket privado `renders`, servidos desde el mismo dominio por `/_blob/<id>` → `app/api/blob`, con el permiso que decide la política de Storage.
 - Esquema y políticas RLS: `supabase/schema.sql` (modelo ya preparado para varios estudios).
+
+## Versión sin base de datos (/proyectos/demo)
+
+- El cliente envía su selección por WhatsApp o email (contacto en Editar → Proyecto, `P.contact`). Descargar lámina y exportar usan la descarga normal del navegador.
+- Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` son el original (`public/r/`).
+- Fuentes autoalojadas en `public/fonts/` (OFL). Legales en `public/aviso-legal.html` y `public/privacidad.html` (versión de prueba no comercial). `og.jpg` usa URL absoluta de vercel.app.
 
 ## Desarrollo
 

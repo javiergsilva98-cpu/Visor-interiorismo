@@ -1,6 +1,6 @@
 // Rutas que no pueden usarse como slug de estudio porque son páginas de la propia web.
 export const RESERVED = new Set([
-  'api', 'auth', 'iniciar-sesion', 'cerrar-sesion', 'demo', 'r', 'landing', 'fonts', 'panel', 'estudio', 'estudios',
+  'api', 'auth', 'proyectos', 'og.jpg', 'iniciar-sesion', 'cerrar-sesion', 'demo', 'r', 'landing', 'fonts', 'panel', 'estudio', 'estudios',
   'aviso-legal', 'privacidad', 'cookies', 'terminos', 'precios', 'contacto', 'blog', 'ayuda', 'admin', 'app',
   'favicon.ico', 'robots.txt', 'sitemap.xml', 'visor-bridge.js', '_next', '_blob', 'www',
 ]);

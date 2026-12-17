@@ -5,8 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visor de interiorismo</title>
 <meta name="claude:search" content="Visor interactivo de interiorismo: recorre las vistas de una vivienda, cambia muebles por zonas, compara propuestas con un deslizador antes y después, sigue los avances de obra con fotos y envía tu selección con presupuesto al estudio. Modo editor para subir renders, dibujar zonas libres y montar propuestas. Parecido a un tour virtual o configurador de producto.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Recorre la vivienda, prueba muebles y acabados sobre los renders del proyecto y envía tu selección con presupuesto al estudio.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Visor de interiorismo · Salón comedor">
+<meta property="og:description" content="Prueba muebles y acabados sobre los renders del proyecto y envía tu selección al estudio.">
+<meta property="og:image" content="https://visor-interiorismo.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/manrope-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#121211);--pan:light-dark(#fff,#1b1a19);--ink:light-dark(#1c1b19,#efebe5);--mut:light-dark(#6b655d,#a39d95);--line:light-dark(#e4dfd7,#2f2d2a);--soft:light-dark(#f4f1ec,#242321);--acc:#2f63a6;--accs:light-dark(#e6eef8,#1d2a3b);--dan:light-dark(#b8342d,#f07b72)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -307,6 +317,9 @@ textarea.note{display:block;width:100%;min-height:70px;margin:0 0 12px;border:1p
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#1c1b19;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:80;transition:transform .3s;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #toast.on{transform:translate(-50%,0)}
 .demo{font-size:12px;color:var(--mut);padding:0 22px 12px;margin:0}
+.demo.warn{margin:0 22px 12px;padding:8px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+.legal{font-size:12px;color:var(--mut);padding:10px 22px 18px;margin:0}.legal a{color:inherit}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 #lb{position:fixed;inset:0;z-index:70;background:rgba(12,12,11,.97);display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#fff}
 #lb header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px}
 #lb header span{font-size:14px;color:#cfc8bd}
@@ -398,7 +411,7 @@ const R=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
 function demoProject(){
   return {v:2,title:'Salón · Comedor residencial',studio:'Recorrido virtual · Interiorismo',demo:true,plan:'demo:plan',
   views:[
-   {id:'v0',name:'Salón comedor 360°',short:'360°',base:'r/pano-salon.jpg',pano:true,yaw0:8,plan:{x:.5,y:.56,a:-90},zones:[],
+   {id:'v0',name:'Salón comedor 360°',short:'360°',base:'/r/pano-salon.jpg',pano:true,yaw0:8,plan:{x:.5,y:.56,a:-90},zones:[],
     hs:[
      {id:'p1',t:'go',x:53.2,y:47,title:'Ver alzado TV',to:'v3'},
      {id:'p2',t:'go',x:23,y:57,title:'Ver detalle del comedor',to:'v2'},
@@ -407,12 +420,12 @@ function demoProject(){
      {id:'p5',t:'info',x:40.2,y:46,cat:'Arte',title:'Lienzo abstracto terroso',desc:'Paisaje abstracto en tonos tierra y verde que conecta con la tapicería de las sillas.',tags:['Lienzo','Marco de madera']},
      {id:'p6',t:'info',x:63.7,y:55,cat:'Mobiliario tapizado',title:'Butaca de lectura con reposapiés',desc:'Rincón de lectura junto a la ventana, en tejido bouclé arena.',tags:['Bouclé','Giratoria']},
      {id:'p7',t:'info',x:44,y:63,cat:'Carpintería',title:'Mueble bajo volado en roble',desc:'Bancada a medida a lo largo de toda la pared, con luz perimetral en el trasdosado.',tags:['Roble natural','LED 2700K']}]},
-   {id:'v1',name:'Salón y zona de estar',short:'Salón',base:'r/base_salon.jpg',plan:{x:.45,y:.66,a:-10},
+   {id:'v1',name:'Salón y zona de estar',short:'Salón',base:'/r/base_salon.jpg',plan:{x:.45,y:.66,a:-10},
     zones:[{id:'z1',name:'Sofá',pts:[[62.5,59],[75,58.5],[82,61.5],[93,63.5],[95.5,92],[74,93],[69,84],[66,79],[62.5,72]],f:4,opts:[
       {id:'o1',name:'Lino crudo',mat:'Rinconera modular · lino lavado',price:2390,lead:'5 semanas',src:null},
-      {id:'o2',name:'Verde salvia',mat:'Lino lavado',price:2490,lead:'6 semanas',src:'r/sofa-salvia.jpg'},
-      {id:'o3',name:'Gris piedra',mat:'Tejido técnico antimanchas',price:2290,lead:'En stock',src:'r/sofa-piedra.jpg'},
-      {id:'o4',name:'Terracota suave',mat:'Chenilla de algodón',price:2590,lead:'7 semanas',src:'r/sofa-terracota.jpg'}]}],
+      {id:'o2',name:'Verde salvia',mat:'Lino lavado',price:2490,lead:'6 semanas',src:'/r/sofa-salvia.jpg'},
+      {id:'o3',name:'Gris piedra',mat:'Tejido técnico antimanchas',price:2290,lead:'En stock',src:'/r/sofa-piedra.jpg'},
+      {id:'o4',name:'Terracota suave',mat:'Chenilla de algodón',price:2590,lead:'7 semanas',src:'/r/sofa-terracota.jpg'}]}],
     hs:[
      {id:'h1',t:'go',x:8,y:44,title:'Ir al comedor',to:'v2'},
      {id:'h20',t:'go',x:46,y:12,title:'Volver a la vista 360°',to:'v0'},
@@ -420,10 +433,10 @@ function demoProject(){
      {id:'h3',t:'info',x:80,y:66,cat:'Mobiliario tapizado',title:'Sofá modular en lino crudo',desc:'Rinconera de líneas limpias con cojines sueltos, sobre alfombra vintage lavada y mesa de centro en nogal. Prueba otras tapicerías desde el panel.',tags:['Lino lavado','Nogal','Visillo 2700K']},
      {id:'h4',t:'info',x:10,y:80,cat:'Carpintería',title:'Mueble bajo en roble natural',desc:'Bancada volada a lo largo de la pared de la televisión, en chapa de roble natural.',tags:['Roble natural','Volado']},
      {id:'h5',t:'info',x:72,y:38,cat:'Iluminación',title:'Hornacina con luz cálida',desc:'Baldas de madera con tira LED oculta y luz de cornisa sobre las cortinas.',tags:['LED 2700K']}]},
-   {id:'v2',name:'Zona de comedor y acceso',short:'Comedor',base:'r/comedor-a.jpg',plan:{x:.66,y:.42,a:185},
+   {id:'v2',name:'Zona de comedor y acceso',short:'Comedor',base:'/r/comedor-a.jpg',plan:{x:.66,y:.42,a:185},
     zones:[{id:'z2',name:'Sillas de comedor',pts:[[24.5,60],[72.5,60],[72.5,99.5],[24.5,99.5]],f:6,opts:[
       {id:'o5',name:'Silla de respaldo abierto',mat:'6 sillas · tapizado verde oliva · patas de acero negro',price:1290,lead:'4 semanas',src:null},
-      {id:'o6',name:'Butaca envolvente',mat:'6 butacas · tapizado verde oliva · patas de acero negro',price:1680,lead:'6 semanas',src:'r/comedor-b.jpg'}]}],
+      {id:'o6',name:'Butaca envolvente',mat:'6 butacas · tapizado verde oliva · patas de acero negro',price:1680,lead:'6 semanas',src:'/r/comedor-b.jpg'}]}],
     hs:[
      {id:'h6',t:'go',x:6,y:60,title:'Volver al salón',to:'v1'},
      {id:'h21',t:'go',x:62,y:12,title:'Volver a la vista 360°',to:'v0'},
@@ -431,12 +444,12 @@ function demoProject(){
      {id:'h8',t:'info',x:56,y:62,cat:'Comedor',title:'Mesa de roble y sillas tapizadas',desc:'Mesa de roble con canto redondeado y patas cónicas. Compara los dos modelos de silla desde el panel.',tags:['Roble','Tapizado verde oliva']},
      {id:'h14',t:'info',x:47,y:42,cat:'Iluminación',title:'Lámpara de lino de doble pantalla',desc:'Colgante textil sobre el eje de la mesa, con luz cálida y difusa.',tags:['Lino','Ø 60 cm']},
      {id:'h9',t:'info',x:76,y:46,cat:'Carpintería',title:'Puertas dobles lacadas',desc:'Puertas acristaladas lacadas en blanco con vidrio translúcido y tirador de acero.',tags:['Lacado','Vidrio translúcido']}]},
-   {id:'v3',name:'Alzado frontal mueble TV',short:'Alzado TV',base:'r/base_alzado.jpg',plan:{x:.52,y:.78,a:-90},
+   {id:'v3',name:'Alzado frontal mueble TV',short:'Alzado TV',base:'/r/base_alzado.jpg',plan:{x:.52,y:.78,a:-90},
     zones:[{id:'z3',name:'Mueble TV',pts:[[27,70.5],[82,70.5],[82,80],[27,80]],f:3,opts:[
       {id:'o9',name:'Roble natural',mat:'Chapa de roble · 5,4 m',price:1950,lead:'5 semanas',src:null},
-      {id:'o10',name:'Nogal',mat:'Chapa de nogal · 5,4 m',price:2250,lead:'6 semanas',src:'r/mueble-nogal.jpg'},
-      {id:'o11',name:'Lacado blanco roto',mat:'Lacado mate · 5,4 m',price:2100,lead:'5 semanas',src:'r/mueble-lacado.jpg'},
-      {id:'o12',name:'Roble ahumado',mat:'Chapa de roble ahumado · 5,4 m',price:2150,lead:'6 semanas',src:'r/mueble-ahumado.jpg'}]}],
+      {id:'o10',name:'Nogal',mat:'Chapa de nogal · 5,4 m',price:2250,lead:'6 semanas',src:'/r/mueble-nogal.jpg'},
+      {id:'o11',name:'Lacado blanco roto',mat:'Lacado mate · 5,4 m',price:2100,lead:'5 semanas',src:'/r/mueble-lacado.jpg'},
+      {id:'o12',name:'Roble ahumado',mat:'Chapa de roble ahumado · 5,4 m',price:2150,lead:'6 semanas',src:'/r/mueble-ahumado.jpg'}]}],
     hs:[
      {id:'h10',t:'go',x:6,y:56,title:'Ir al comedor',to:'v2'},
      {id:'h22',t:'go',x:50,y:12,title:'Volver a la vista 360°',to:'v0'},
@@ -448,7 +461,7 @@ function demoProject(){
    {id:'l2',name:'Cálida',desc:'Más calidez: sofá terracota suave, butacas envolventes y mueble en nogal.',sel:{z1:'o4',z2:'o6',z3:'o10'}},
    {id:'l3',name:'Contraste',desc:'Más contemporánea: sofá gris piedra, sillas de respaldo abierto y lacado blanco.',sel:{z1:'o3',z2:'o5',z3:'o11'}}],
   fixed:[{id:'f1',name:'Carpintería a medida y hornacinas',price:3200},{id:'f2',name:'Trasdosado e iluminación LED',price:1450},{id:'f3',name:'Pintura y alisado de paredes',price:1600}],
-  updates:[{id:'u1',date:'2026-12-16',title:'Propuesta de diseño',text:'Primeras vistas del salón comedor. Revisa las opciones de tapicería y acabados y envíanos tu selección.',imgs:['r/base_salon.jpg','r/comedor-a.jpg','r/comedor-b.jpg','r/base_alzado.jpg']}]};
+  updates:[{id:'u1',date:'2026-12-16',title:'Propuesta de diseño',text:'Primeras vistas del salón comedor. Revisa las opciones de tapicería y acabados y envíanos tu selección.',imgs:['/r/base_salon.jpg','/r/comedor-a.jpg','/r/comedor-b.jpg','/r/base_alzado.jpg']}]};
 }
 function migrate(p){
   p.views=Array.isArray(p.views)?p.views:[];
@@ -465,7 +478,10 @@ let s=1,tx=0,ty=0,iw=DW,ih=DH,composeId=0,drawnOnce=false,userZoomed=false;
 try{const L=JSON.parse(localStorage.getItem('iv-sel')||'{}');sel=L.sel||{};fav=new Set(L.fav||[]);note=L.note||''}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('iv-sel',JSON.stringify({sel,fav:[...fav],note}))}catch(e){}};
 const V=()=>P.views[vi]||P.views[0];
-const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):k;
+const SMALL=Math.min(screen.width,screen.height)*Math.min(devicePixelRatio||1,2)<=1500||!!navigator.connection?.saveData;
+/* Los renders del repo (r/*.jpg) tienen copia WebP: r/x.webp (completa) y r/m/x.webp (para móvil). */
+const webp=k=>{const m=/^(\/?)r\/([\w-]+)\.jpg$/.exec(k);return m?`${m[1]}r/${SMALL?'m/':''}${m[2]}.webp`:k};
+const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):webp(k);
 const optIn=(z,sm)=>z.opts.find(o=>o.id===sm?.[z.id])||z.opts[0];
 const curSel=()=>preview||sel;
 const bbox=z=>{const xs=z.pts.map(p=>p[0]),ys=z.pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}};
@@ -546,7 +562,8 @@ async function compose(fadeIn){
 let prevT;
 function setPreview(sm){clearTimeout(prevT);prevT=setTimeout(()=>{preview=sm;compose(true)},sm?40:120)}
 async function preloadAll(){
-  const list=[];for(const v of[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of z.opts)if(o.src)list.push(o.src)}
+  /* En móvil solo se precargan las opciones de la vista actual; el resto, al entrar en cada vista. */
+  const list=[];for(const v of SMALL?[V()]:[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of z.opts)if(o.src)list.push(o.src)}
   for(const k of list){try{await loadImg(k)}catch(e){}await new Promise(r=>setTimeout(r,30))}
 }
 
@@ -698,7 +715,7 @@ function renderViews(){
   $('#views').innerHTML=P.views.map((v,i)=>`<button class="${i===vi?'on':''}" data-v="${i}" aria-current="${i===vi}"><img alt="" data-vt="${i}"><span><small>${String(i+1).padStart(2,'0')}</small><b>${esc(v.short||v.name)}</b></span></button>`).join('');
   P.views.forEach((v,i)=>thumb(v.base,null,180,120).then(u=>{const im=document.querySelector(`[data-vt="${i}"]`);if(im)im.src=u}).catch(()=>{}));
 }
-async function go(i,fadeIt=true){
+async function go(i,fadeIt=true){if(SMALL)setTimeout(preloadAll,900);
   if(i<0||i>=P.views.length)return;
   vi=i;card.hidden=true;pick=null;draft=null;userZoomed=false;preview=null;
   $('#vname').textContent=V().name;
@@ -776,6 +793,12 @@ function summaryText(){
   for(const f of P.fixed)L.push(`• Partida fija · ${f.name}: ${eur(f.price)}`);
   L.push(`Total estimado: ${eur(totalOf(sel))}`);if(note.trim())L.push(`Comentarios: ${note.trim()}`);return L.join('\n');
 }
+/* Envío sin servidor: abre WhatsApp o el correo con el resumen ya escrito. Si el estudio no ha puesto contacto, el cliente elige el destinatario. */
+const waNum=()=>String(P.contact?.whatsapp||'').replace(/\D/g,'');
+const mailTo=()=>{const e=String(P.contact?.email||'').trim();return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(e)?e:''};
+function waURL(){return `https://wa.me/${waNum()}?text=${encodeURIComponent(summaryText()+(location.protocol==='https:'?`\n${location.href.split('#')[0]}`:''))}`}
+function mailURL(){return `mailto:${encodeURIComponent(mailTo()).replace('%40','@')}?subject=${encodeURIComponent(`${P.title} — mi selección`)}&body=${encodeURIComponent(summaryText())}`}
+function refreshSend(){const w=panel.querySelector('[data-wa]');if(w)w.href=waURL();const ml=panel.querySelector('[data-mail]');if(ml)ml.href=mailURL()}
 function sumRows(){
   const rows=[];for(const v of P.views)for(const z of v.zones){const o=optIn(z,sel);rows.push(`<li><span>${esc(z.name)}</span><b>${esc(o.name)}${fav.has(o.id)?' ♥':''}</b></li>`)}
   for(const f of P.fixed)rows.push(`<li class="fx"><span>${esc(f.name)}</span><b>${eur(f.price)}</b></li>`);return rows.join('');
@@ -792,14 +815,14 @@ function renderPanel(){
   if(ctab==='opts'){
     const ml=matchLook();
     h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small><h2>${esc(v.name)}</h2><p>${canHover?'Pasa el ratón por una opción para verla en la imagen y pulsa para elegirla.':'Pulsa una opción y la verás en la imagen al momento.'} Marca con el corazón lo que más te guste.</p></div>`;
-    if(P.demo)h+='<p class="demo">Las sillas del comedor son renders reales; los colores del sofá y del mueble TV y los precios son de ejemplo. Se sustituyen desde el modo Editar.</p>';
+    if(P.demo)h+='<p class="demo warn"><b>Versión de prueba · proyecto de demostración.</b> Las dos sillas del comedor son renders reales. Los colores del sofá y del mueble TV son simulaciones y todos los precios son orientativos: no son una oferta.</p>';
     h+=`<p class="demo" id="mlTxt" style="color:var(--acc);font-weight:600"${ml?'':' hidden'}>${ml?`Estás viendo la propuesta «${esc(ml.name)}»`:''}</p>`;
     if(!v.zones.length)h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Recorre las otras vistas para ver opciones.</p></div>';
     for(const z of v.zones){const c=optIn(z,sel);
       h+=`<div class="sec" data-zs="${z.id}"><h3>${esc(z.name)}<span>${z.opts.length} opciones</span></h3><div class="opts">${z.opts.map(o=>{const lk=safeLink(o.link);return `<div class="opt${o.id===c.id?' on':''}" role="button" tabindex="0" aria-pressed="${o.id===c.id}" data-z="${z.id}" data-o="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><span class="ck">${I.check}</span><button class="fav${fav.has(o.id)?' on':''}" data-f="${o.id}" aria-label="Favorito: ${esc(o.name)}" aria-pressed="${fav.has(o.id)}">${I.heart}</button><b>${esc(o.name)}</b>${o.mat?`<small>${esc(o.mat)}</small>`:''}${o.lead?`<small>Entrega: ${esc(o.lead)}</small>`:''}${o.price||lk?`<div class="pr"><span>${o.price?eur(o.price):''}</span>${lk?`<a href="${esc(lk)}" target="_blank" rel="noopener" data-lnk>Ficha ↗</a>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
     h+=`<div class="sec sum"><h3>Tu selección<span>${P.views.length} ${P.views.length>1?'vistas':'vista'}</span></h3><ul>${sumRows()}</ul><div class="tot"><span class="lbl">Total estimado</span><strong>${eur(totalOf(sel))}</strong></div>
     <label class="lbl" for="cnote">Comentarios para el estudio</label><textarea class="note" id="cnote" placeholder="Por ejemplo: me gusta el sofá oliva, pero ¿hay algo más claro?">${esc(note)}</textarea>
-    <div class="brow">${db&&meId?'<button class="btn pri" data-send>Enviar al estudio</button>':''}<button class="btn" data-copy>Copiar resumen</button>${downloads?`<button class="btn" data-sheet>${I.dl}Descargar lámina</button>`:''}<button class="btn sm" data-resetsel>Volver a la propuesta original</button></div><p class="msg" id="smsg"></p></div>`;
+    <div class="brow">${db&&meId?'<button class="btn pri" data-send>Enviar al estudio</button>':`<a class="btn pri" data-wa href="${esc(waURL())}" target="_blank" rel="noopener">Enviar por WhatsApp</a><a class="btn" data-mail href="${esc(mailURL())}">Enviar por email</a>`}<button class="btn" data-copy>Copiar resumen</button><button class="btn" data-sheet>${I.dl}Descargar lámina</button><button class="btn sm" data-resetsel>Volver a la propuesta original</button></div><p class="msg" id="smsg"></p></div>`;
   }else if(ctab==='looks'){
     h+=`<div class="pin"><small>Propuestas del estudio</small><h2>Combinaciones pensadas para ti</h2><p>Aplica una propuesta para verla en todas las vistas, o compárala con tu selección.</p></div><div class="sec">`;
     const ml=matchLook();
@@ -810,13 +833,14 @@ function renderPanel(){
     for(const u of [...P.updates].sort((a,b)=>String(b.date).localeCompare(String(a.date))))h+=`<div class="upd"><time>${esc(fdate(u.date))}</time><h4>${esc(u.title)}</h4>${u.text?`<p>${esc(u.text)}</p>`:''}${u.imgs?.length?`<div class="ph">${u.imgs.map((s2,i)=>`<button data-lbu="${u.id}" data-i="${i}" aria-label="Ver foto ${i+1}"><img alt="" data-ph="${esc(s2)}"></button>`).join('')}</div>`:''}</div>`;
     h+='</div>';
   }
+  h+='<p class="legal"><a href="/aviso-legal" target="_blank" rel="noopener">Aviso legal</a> · <a href="/privacidad" target="_blank" rel="noopener">Privacidad</a></p>';
   panel.innerHTML=h;fillThumbs(panel);if(ctab==='opts')panel.scrollTop=st;
   $('#bSheet').innerHTML=`${I.sl}<span>Personalizar · ${eur(totalOf(sel))}</span>`;
 }
 function refreshSum(){
   const mt=$('#mlTxt');if(mt){const ml=matchLook();mt.hidden=!ml;mt.textContent=ml?`Estás viendo la propuesta «${ml.name}»`:''}
   const ul=panel.querySelector('.sum ul');if(ul)ul.innerHTML=sumRows();
-  const t=panel.querySelector('.tot strong');if(t)t.textContent=eur(totalOf(sel));
+  const t=panel.querySelector('.tot strong');if(t)t.textContent=eur(totalOf(sel));refreshSend();
   $('#bSheet').innerHTML=`${I.sl}<span>Personalizar · ${eur(totalOf(sel))}</span>`;
 }
 function choose(zid,oid){
@@ -843,7 +867,7 @@ panel.addEventListener('click',async e=>{
     try{await db.doc('selections/'+meId).set({sel:{...sel},fav:[...fav],note,total:totalOf(sel),text:summaryText(),at:Date.now()});m.textContent='Selección enviada al estudio. Puedes cambiarla y volver a enviarla cuando quieras.';toast('Selección enviada ✓')}
     catch(err){m.textContent='No se pudo enviar (puede que tu enlace sea solo de lectura). Usa «Copiar resumen» y mándalo por WhatsApp.'}}
 });
-panel.addEventListener('input',e=>{if(!editing&&e.target.id==='cnote'){note=e.target.value;saveLocal()}});
+panel.addEventListener('input',e=>{if(!editing&&e.target.id==='cnote'){note=e.target.value;saveLocal();refreshSend()}});
 panel.addEventListener('keydown',e=>{if(!editing&&(e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('opt')){e.preventDefault();choose(e.target.dataset.z,e.target.dataset.o)}});
 panel.addEventListener('mouseover',e=>{
   if(editing||!canHover)return;
@@ -854,8 +878,14 @@ panel.addEventListener('mouseover',e=>{
 panel.addEventListener('mouseleave',()=>{hl(null);if(preview)setPreview(null)});
 
 /* ================= lámina descargable ================= */
+/* Dentro de Claude usa su servicio de descargas; en la web pública, la descarga normal del navegador. */
+async function saveFile(filename,data){
+  if(downloads)return downloads.save({filename,data});
+  const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
 async function downloadSheet(){
-  if(!downloads)return;const m=$('#smsg');if(m)m.textContent='Preparando la lámina…';
+  const m=$('#smsg');if(m)m.textContent='Preparando la lámina…';
   try{
     const Wd=1600,pad=60,parts=[];
     for(const v of P.views){const p=await prepare(v,sel);let c=document.createElement('canvas');p.draw(c);if(v.pano){const o=document.createElement('canvas');o.width=1600;o.height=900;drawPanoInto(o.getContext('2d'),1600,900,v===V()?yaw:(v.yaw0??0),0,90,grabSrc(c),null,0,c.width,c.height);c=o}parts.push([v,c])}
@@ -869,7 +899,7 @@ async function downloadSheet(){
     for(const f of P.fixed)row(`Partida fija · ${f.name}`,eur(f.price));
     y+=20;row('Total estimado',eur(totalOf(sel)),true);
     const blob=await new Promise(r=>k.toBlob(r,'image/png'));
-    await downloads.save({filename:`seleccion-${slug(P.title)}.png`,data:blob});if(m)m.textContent='Lámina descargada.';
+    await saveFile(`seleccion-${slug(P.title)}.png`,blob);if(m)m.textContent='Lámina descargada.';
   }catch(err){if(m)m.textContent=err?.code==='declined'?'Descarga cancelada.':'No se pudo descargar la lámina aquí.'}
 }
 
@@ -909,12 +939,12 @@ function edScene(){
   <div class="sec" id="pickf">${pickForm()}</div>`;
 }
 function edProject(){
-  return `<div class="sec"><h3>Proyecto</h3><label>Título<input type="text" data-k="title" value="${esc(P.title)}"></label><label>Estudio o subtítulo<input type="text" data-k="studio" value="${esc(P.studio||'')}"></label></div>
+  return `<div class="sec"><h3>Proyecto</h3><label>Título<input type="text" data-k="title" value="${esc(P.title)}"></label><label>Estudio o subtítulo<input type="text" data-k="studio" value="${esc(P.studio||'')}"></label><label>WhatsApp del estudio<input type="tel" data-k="cwa" placeholder="34600000000" value="${esc(P.contact?.whatsapp||'')}"></label><label>Email del estudio<input type="email" data-k="cmail" placeholder="estudio@ejemplo.com" value="${esc(P.contact?.email||'')}"></label><p class="hint">El cliente envía su selección a este WhatsApp o email desde el enlace público. Son datos visibles para quien tenga el enlace.</p></div>
   <div class="sec"><h3>Vistas<span>${P.views.length}</span></h3><div class="vlist">${P.views.map((q,i)=>`<div class="vrow"><button class="${i===vi?'on':''}" data-gv="${i}"><img alt="" data-vt2="${i}"><b>${esc(q.short||q.name)}</b></button><button class="ib" data-mv="${i}|-1" ${i?'':'disabled'} aria-label="Subir">${I.up}</button><button class="ib" data-mv="${i}|1" ${i<P.views.length-1?'':'disabled'} aria-label="Bajar">${I.down}</button></div>`).join('')}</div>
   <div class="brow"><button class="btn sm" data-up="addview">${I.plus}Añadir vista</button><button class="btn sm" data-dupview>Duplicar actual</button>${P.views.length>1?'<button class="btn sm dan" data-delview>Eliminar actual</button>':''}</div></div>
   <div class="sec"><h3>Plano</h3><div class="brow"><button class="btn sm" data-up="plan">${P.plan?'Cambiar plano':'Subir plano'}</button>${P.plan?'<button class="btn sm dan" data-noplan>Quitar plano</button>':''}</div><p class="hint">Sitúa cada vista en el plano con la herramienta Plano de la pestaña Vista.</p></div>
   <div class="sec"><h3>Partidas fijas del presupuesto<span>${eur(P.fixed.reduce((t,f)=>t+(+f.price||0),0))}</span></h3>${P.fixed.map(f=>`<div class="frow" data-fx="${f.id}"><input type="text" data-fk="name" value="${esc(f.name)}" aria-label="Concepto"><input type="number" data-fk="price" value="${f.price||''}" placeholder="€" aria-label="Importe"><button class="ib" data-delfx="${f.id}" aria-label="Quitar">${I.x}</button></div>`).join('')}<div class="brow" style="margin-top:6px"><button class="btn sm" data-addfx>${I.plus}Añadir partida</button></div><p class="hint">Se suman al total que ve el cliente: obra, carpintería, iluminación… lo que no depende de su elección.</p></div>
-  <div class="sec"><h3>Copia de seguridad</h3><div class="brow">${downloads?`<button class="btn sm" data-export>${I.dl}Exportar proyecto</button>`:''}<button class="btn sm" data-import>Importar proyecto</button></div><p class="hint">El archivo guarda textos, zonas y propuestas. Las imágenes subidas siguen en este visor.</p></div>`;
+  <div class="sec"><h3>Copia de seguridad</h3><div class="brow"><button class="btn sm" data-export>${I.dl}Exportar proyecto</button><button class="btn sm" data-import>Importar proyecto</button></div><p class="hint">El archivo guarda textos, zonas y propuestas. Las imágenes subidas siguen en este visor.</p></div>`;
 }
 function edLooks(){
   return `<div class="sec"><h3>Propuestas<span>${P.looks.length}</span></h3><p class="mut" style="margin-bottom:12px">Elige opciones en el visor y guárdalas como una propuesta con nombre. El cliente podrá aplicarla y compararla.</p><button class="btn pri" data-addlook style="width:100%">${I.plus}Guardar la selección actual como propuesta</button></div>
@@ -954,6 +984,7 @@ panel.addEventListener('input',e=>{
   if(t.dataset.k){const k=t.dataset.k,val=t.value;
     if(k==='title'){P.title=val;$('#pname').textContent=val}
     if(k==='studio')P.studio=val;
+    if(k==='cwa'||k==='cmail'){P.contact={...P.contact,[k==='cwa'?'whatsapp':'email']:val.trim()}}
     if(k==='vname'){v.name=val;$('#vname').textContent=val}
     if(k==='vshort'){v.short=val;renderViews()}
     if(k==='vpano'){v.pano=t.checked;srcA=null;renderOv();compose(false).then(()=>resetView())}
@@ -1019,7 +1050,7 @@ $('#file').addEventListener('change',async e=>{
       touch();compose(false);showPick(false)}
   }catch(err){toast(err?.message||'No se pudo subir la imagen')}
 });
-async function exportProject(){try{await downloads.save({filename:`${slug(P.title)}.json`,data:JSON.stringify(P,null,2)});toast('Proyecto exportado')}catch(e){if(e?.code!=='declined')toast('No se pudo exportar aquí')}}
+async function exportProject(){try{await saveFile(`${slug(P.title)}.json`,JSON.stringify(P,null,2));toast('Proyecto exportado')}catch(e){if(e?.code!=='declined')toast('No se pudo exportar aquí')}}
 $('#jfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d?.views)||!d.views.length)throw 0;P=migrate(d);vi=0;touch();renderAll();toast('Proyecto importado · puedes deshacer')}catch(err){toast('Ese archivo no es un proyecto válido')}});
 function setEditing(on){
   editing=on;pick=null;draft=null;preview=null;document.body.classList.toggle('editing',on);setTool(on?tool:'move');if(!on)document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim();

@@ -19,7 +19,11 @@ const config: NextConfig = {
       // Las páginas de la web (login, panel) no se pueden incrustar; el visor sí (lo controla su propia CSP).
       { source: '/iniciar-sesion', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
       { source: '/:studio((?!demo$)[a-z0-9-]+)', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
-      { source: '/r/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/r/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }, { key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // Fase de pruebas: ni el proyecto de ejemplo ni los de los estudios se indexan.
+      { source: '/proyectos/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/:studio/:project', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
   async rewrites() {
@@ -30,6 +34,8 @@ const config: NextConfig = {
         { source: '/:studio/r/:file*', destination: '/r/:file*' },
         // Imágenes subidas por el estudio: el visor las pide a /_blob/<id>
         { source: '/_blob/:path*', destination: '/api/blob/:path*' },
+        // /demo: página de «demo en preparación» (la demo oficial con vivienda ficticia llegará aquí)
+        { source: '/demo', destination: '/demo/index.html' },
         { source: '/aviso-legal', destination: '/aviso-legal.html' },
         { source: '/privacidad', destination: '/privacidad.html' },
       ],

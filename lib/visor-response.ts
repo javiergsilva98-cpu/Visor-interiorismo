@@ -26,8 +26,8 @@ export function visorResponse(config: VisorConfig | null, status = 200): Respons
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     `connect-src 'self' blob: data:${supa ? ` ${supa.origin} wss://${supa.host}` : ''}`,
     "object-src 'none'",
