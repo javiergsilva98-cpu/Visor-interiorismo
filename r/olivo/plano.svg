@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" font-family="Manrope, Arial, sans-serif">
+  <rect width="600" height="400" fill="#f6f3ee"/>
+  <!-- terraza -->
+  <rect x="40" y="18" width="300" height="44" fill="#e8e2d6" stroke="#cfc6b6" stroke-width="2"/>
+  <circle cx="70" cy="40" r="11" fill="#9aa77f"/><circle cx="105" cy="40" r="9" fill="#9aa77f"/><circle cx="300" cy="40" r="11" fill="#9aa77f"/>
+  <text x="190" y="45" font-size="12" fill="#9a948b" text-anchor="middle">Terraza</text>
+  <!-- muros -->
+  <rect x="30" y="70" width="540" height="310" fill="none" stroke="#2b2926" stroke-width="8"/>
+  <path d="M30 240H120M170 240H330M380 240H570" stroke="#2b2926" stroke-width="5"/>
+  <path d="M260 240V380M380 240V380" stroke="#2b2926" stroke-width="5"/>
+  <path d="M330 70V110M330 200V240" stroke="#2b2926" stroke-width="5"/>
+  <!-- ventanales -->
+  <path d="M60 70H320M350 70H440M470 70H560M30 270V350" stroke="#8aa6c4" stroke-width="8"/>
+  <!-- salón -->
+  <rect x="44" y="110" width="12" height="90" rx="2" fill="#c9a77c"/>
+  <path d="M190 150h110v80h-40v-36h-70z" fill="#e2d7c6"/>
+  <circle cx="150" cy="175" r="20" fill="#8a6648"/>
+  <rect x="100" y="140" width="130" height="80" rx="4" fill="none" stroke="#d8cbb5" stroke-width="2"/>
+  <!-- comedor -->
+  <rect x="355" y="125" width="70" height="60" rx="4" fill="#c9a77c"/>
+  <g fill="#8c9473"><rect x="345" y="132" width="10" height="14" rx="3"/><rect x="345" y="162" width="10" height="14" rx="3"/><rect x="425" y="132" width="10" height="14" rx="3"/><rect x="425" y="162" width="10" height="14" rx="3"/><rect x="383" y="113" width="14" height="10" rx="3"/><rect x="383" y="187" width="14" height="10" rx="3"/></g>
+  <!-- cocina -->
+  <rect x="540" y="80" width="26" height="150" fill="#e6dccb"/>
+  <rect x="470" y="140" width="40" height="80" rx="3" fill="#d7c9b5"/>
+  <!-- dormitorio -->
+  <rect x="100" y="290" width="90" height="80" rx="4" fill="#e2d7c6"/><rect x="100" y="290" width="90" height="16" fill="#cbbba2"/>
+  <rect x="80" y="292" width="16" height="14" fill="#c9a77c"/><rect x="194" y="292" width="16" height="14" fill="#c9a77c"/>
+  <!-- baño -->
+  <rect x="275" y="252" width="40" height="18" fill="#c9a77c"/><rect x="330" y="300" width="44" height="74" fill="none" stroke="#8aa6c4" stroke-width="2"/>
+  <!-- etiquetas -->
+  <g font-size="15" font-weight="600" fill="#6b655d">
+    <text x="60" y="100">Salón</text><text x="345" y="100">Comedor</text><text x="465" y="100">Cocina</text>
+    <text x="45" y="268" font-size="13">Dormitorio</text><text x="272" y="300" font-size="13">Baño</text><text x="420" y="320" font-size="13">Recibidor</text>
+  </g>
+  <text x="560" y="372" font-size="11" fill="#9a948b" text-anchor="end">Vivienda Olivo · esquema orientativo</text>
+</svg>
