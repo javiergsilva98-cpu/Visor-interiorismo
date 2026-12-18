@@ -18,7 +18,7 @@ El guardado del editor y «Enviar al estudio» llegarán con Supabase en el paso
 - Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` siguen siendo el original. Para regenerar los WebP: calidad 82 a tamaño completo, y 1400 px de ancho (3072 en 360°) para móvil.
 - Fuentes autoalojadas en `fonts/` (OFL), sin Google Fonts.
 - Textos legales: `aviso-legal.html` y `privacidad.html`, en modo «versión de prueba no comercial». Antes de vender hay que añadir los datos del titular. El sitio lleva `noindex` mientras dure la fase de pruebas.
-- Vista previa al compartir: `og.jpg` y etiquetas Open Graph. La URL de la imagen es absoluta (`visor-interiorismo.vercel.app`): hay que cambiarla si se pone dominio propio.
+- Vista previa al compartir: `og-olivo.jpg` (Vivienda Olivo; la landing usa `public/landing/img/og-olivo.jpg`) y etiquetas Open Graph. La URL de la imagen es absoluta (`visor-interiorismo.vercel.app`): hay que cambiarla si se pone dominio propio.
 
 ## Luz
 
