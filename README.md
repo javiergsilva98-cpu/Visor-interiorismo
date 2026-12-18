@@ -25,7 +25,7 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 
 - El cliente envía su selección por WhatsApp o email (contacto en Editar → Proyecto, `P.contact`). Descargar lámina y exportar usan la descarga normal del navegador.
 - Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` son el original (`public/r/`).
-- Fuentes autoalojadas en `public/fonts/` (OFL). Legales en `public/aviso-legal.html` y `public/privacidad.html` (versión de prueba no comercial). `og.jpg` usa URL absoluta de vercel.app.
+- Fuentes autoalojadas en `public/fonts/` (OFL). Legales en `public/aviso-legal.html` y `public/privacidad.html` (versión de prueba no comercial). `og-olivo.jpg` usa URL absoluta de vercel.app.
 
 ## Zonas
 
