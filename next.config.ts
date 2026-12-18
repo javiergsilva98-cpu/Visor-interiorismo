@@ -34,8 +34,6 @@ const config: NextConfig = {
         { source: '/:studio/r/:file*', destination: '/r/:file*' },
         // Imágenes subidas por el estudio: el visor las pide a /_blob/<id>
         { source: '/_blob/:path*', destination: '/api/blob/:path*' },
-        // /demo: página de «demo en preparación» (la demo oficial con vivienda ficticia llegará aquí)
-        { source: '/demo', destination: '/demo/index.html' },
         { source: '/aviso-legal', destination: '/aviso-legal.html' },
         { source: '/privacidad', destination: '/privacidad.html' },
       ],

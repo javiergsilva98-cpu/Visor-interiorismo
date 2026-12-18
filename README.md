@@ -7,7 +7,7 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 | Ruta | Qué es |
 | --- | --- |
 | `/` | Landing de ejemplo (`public/landing/`) |
-| `/demo` | Página «demo en preparación» (`public/demo/index.html`); aquí irá la demo oficial con vivienda ficticia |
+| `/demo` | Demo oficial «Vivienda Olivo» (vivienda ficticia, imágenes generadas con IA en `public/r/olivo/`). Mismo visor, que carga `olivoProject()` cuando la ruta es `/demo` |
 | `/proyectos/demo` | Visor con los renders del proyecto real, sin base de datos (envío por WhatsApp o email), `noindex` |
 | `/iniciar-sesion` | Acceso del estudio por enlace mágico (sin contraseñas) |
 | `/<estudio>` | Panel privado del estudio: crear, publicar y compartir proyectos |
@@ -26,6 +26,10 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - El cliente envía su selección por WhatsApp o email (contacto en Editar → Proyecto, `P.contact`). Descargar lámina y exportar usan la descarga normal del navegador.
 - Renders: el visor sirve `r/x.webp` y, en pantallas pequeñas o con ahorro de datos, `r/m/x.webp`. Los `.jpg` son el original (`public/r/`).
 - Fuentes autoalojadas en `public/fonts/` (OFL). Legales en `public/aviso-legal.html` y `public/privacidad.html` (versión de prueba no comercial). `og.jpg` usa URL absoluta de vercel.app.
+
+## Zonas
+
+- Zonas con varias áreas (`z.more`) y zonas de «Estilo completo» (`z.full`), que cubren toda la imagen y se desactivan al elegir un elemento suelto.
 
 ## Luz
 
