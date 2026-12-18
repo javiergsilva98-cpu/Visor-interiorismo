@@ -3,7 +3,8 @@
 Prototipo estático del visor interactivo. La home `/` es la landing de ejemplo en `public/landing/` (rewrite en `vercel.json`).
 
 - `/proyectos/demo` (`proyectos/demo.html`): visor con los renders de un proyecto real (`r/`). No enlazado desde la landing y con `noindex, nofollow`.
-- `/demo` (`public/demo/index.html`, rewrite en `vercel.json`): reservado para la demo oficial con una vivienda ficticia. De momento es una página de «demo en preparación».
+- `/demo`: demo oficial con la «Vivienda Olivo», una vivienda ficticia con imágenes generadas con IA (en `r/olivo/`). Es el mismo visor (`proyectos/demo.html`, rewrite en `vercel.json`), que carga `olivoProject()` cuando la ruta es `/demo`. Las zonas se detectaron comparando cada variante con su imagen base. Las selecciones se guardan aparte (`iv-sel-olivo`).
+- Zonas con varias áreas (`z.more`) y zonas de «Estilo completo» (`z.full`), que cubren toda la imagen y se desactivan al elegir un elemento suelto.
 
 Se despliega en Vercel sin build: cada push a `main` publica una versión nueva.
 
