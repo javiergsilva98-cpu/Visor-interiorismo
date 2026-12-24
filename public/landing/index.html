@@ -146,6 +146,16 @@
   </div>
 </section>
 
+<!-- IDEA 1: DEL RENDER AL VISOR -->
+<section class="r2v" id="del-render" aria-label="Del render al visor" data-r2v>
+  <div class="r2v-stick">
+    <p class="r2v-t2"><span class="eyebrow">Del render al visor</span><b>Y tu cliente recibe un visor:</b> propuestas con importe, opciones en cada mueble y su presupuesto.</p>
+    <div class="r2v-frame"><picture><source media="(max-width:700px)" srcset="/landing/img/visor-movil.webp" width="585" height="1266"><img src="/landing/img/visor-escritorio.webp" alt="El mismo salón dentro del visor, con etiquetas en cada mueble y el panel de propuestas con su importe" width="1600" height="1000" loading="lazy"></picture></div>
+    <div class="r2v-render" aria-hidden="true"><img src="/landing/img/scrub/base_salon.webp" alt="" width="1344" height="756" loading="lazy"></div>
+    <p class="r2v-t1" aria-hidden="true">Empiezas con tus renders,<br>los que ya entregas.</p>
+  </div>
+</section>
+
 <!-- C1: EL VISOR -->
 <section class="sec showcase" id="visor">
   <div class="wrap">
@@ -155,9 +165,10 @@
     <div class="devices" id="devices">
       <figure class="laptop reveal">
         <div class="laptop-lid">
-          <div class="laptop-screen live" data-w="1440" data-h="900">
+          <div class="laptop-screen live" data-w="1440" data-h="900" data-auto>
             <img class="poster" src="/landing/img/visor-escritorio.webp" alt="El visor en el ordenador: salón con etiquetas sobre cada mueble y panel lateral con estilos y opciones" width="1600" height="1000">
-            <iframe title="Demo del visor en versión ordenador" data-src="/demo" tabindex="-1"></iframe>
+            <iframe title="Demo del visor en versión ordenador" data-src="/demo#vista-2" tabindex="-1"></iframe>
+            <span class="cursor" aria-hidden="true"></span>
             <button class="use" type="button">Pulsa para usarlo</button>
           </div>
         </div>
@@ -171,7 +182,7 @@
         </div>
       </figure>
     </div>
-    <p class="fine devices-note">Es la demo real: pulsa una pantalla para usarla y pulsa fuera para seguir bajando.</p>
+    <p class="fine devices-note">Es la demo real y se maneja sola: pulsa una pantalla para usarla tú y pulsa fuera para seguir bajando.</p>
     <p class="fine devices-note-m">Es la demo real. En el móvil se abre a pantalla completa.</p>
   </div>
 </section>

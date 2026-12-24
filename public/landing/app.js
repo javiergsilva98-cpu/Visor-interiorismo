@@ -101,6 +101,37 @@
   scrubs.forEach(s => pre.observe(s.sec));
 
 
+  // Idea 1: del render al visor. El salón ocupa la pantalla y, con el scroll, encaja en el visor
+  const r2v = document.querySelector('[data-r2v]');
+  if (r2v && !reduce) {
+    const frame = r2v.querySelector('.r2v-frame'), ren = r2v.querySelector('.r2v-render');
+    const t1 = r2v.querySelector('.r2v-t1'), t2 = r2v.querySelector('.r2v-t2');
+    const small = matchMedia('(max-width:700px)');
+    // Parte de la captura que ocupa la imagen: en ordenador el resto es el panel; en el móvil, toda
+    const RW = () => small.matches ? 1 : 1167 / 1600, RAD = () => small.matches ? 26 : 14;
+    const cl = v => Math.max(0, Math.min(1, v)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    let tick = false;
+    const draw = () => {
+      tick = false;
+      const r = r2v.getBoundingClientRect(), vh = innerHeight, vw = document.documentElement.clientWidth;
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = cl(-r.top / (r.height - vh)), e = ease(cl((p - .08) / .62));
+      const f = frame.getBoundingClientRect(), st = r2v.firstElementChild.getBoundingClientRect();
+      const L = f.left - st.left, T = f.top - st.top, W = f.width * RW(), H = f.height;
+      ren.style.left = L * e + 'px'; ren.style.top = T * e + 'px';
+      ren.style.width = vw + (W - vw) * e + 'px'; ren.style.height = vh + (H - vh) * e + 'px';
+      const rad = RAD() * e; ren.style.borderRadius = small.matches ? rad + 'px' : `${rad}px 0 0 ${rad}px`;
+      ren.style.setProperty('--scrim', 1 - cl(p / .2));
+      ren.style.opacity = 1 - cl((p - .76) / .14);
+      frame.style.opacity = cl((p - .3) / .35);
+      t1.style.opacity = 1 - cl(p / .18);
+      t2.style.opacity = cl((p - .55) / .2);
+      t2.style.top = Math.max(80, T - t2.offsetHeight - 24) + 'px';
+    };
+    const req = () => { if (!tick) { tick = true; requestAnimationFrame(draw); } };
+    addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); draw();
+  }
+
   // C1: las pantallas de los mockups son la demo real
   const devices = document.getElementById('devices');
   if (devices) {
@@ -120,10 +151,60 @@
     }), { rootMargin: '600px 0px' });
     lo.observe(devices);
     // Pulsar para usar; pulsar fuera para seguir haciendo scroll
+    // Idea 2: la demo del portátil se maneja sola hasta que el visitante la toca
+    const auto = devices.querySelector('[data-auto]');
+    let stopAuto = () => {};
+    if (auto && !reduce) {
+      const f = auto.querySelector('iframe'), cur = auto.querySelector('.cursor');
+      const KEY = 'iv-sel-olivo';
+      let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+      let alive = true, visible = false, touched = false, wake = null;
+      const sleep = ms => new Promise(res => setTimeout(res, ms));
+      const ready = async () => { while (alive && !visible) await new Promise(res => (wake = res)); return alive; };
+      const doc = () => { try { return f.contentDocument; } catch (e) { return null; } };
+      const k = () => auto.clientWidth / 1440;
+      const move = (x, y) => { cur.style.transform = `translate(${x}px,${y}px)`; };
+      const go = async sel => {
+        if (!(await ready())) return false;
+        const d = doc(), el = d && d.querySelector(sel);
+        if (!el) return false;
+        const b = el.getBoundingClientRect();
+        if (b.width === 0) return false;
+        move((b.left + b.width * .5) * k(), (b.top + b.height * .55) * k());
+        await sleep(1100); if (!alive) return false;
+        cur.classList.remove('tap'); void cur.offsetWidth; cur.classList.add('tap');
+        el.click();
+        await sleep(1500);
+        return alive;
+      };
+      const reset = () => { const d = doc(); if (!d) return; const t = d.querySelector('[data-ct=looks]'); t && t.click(); const b = d.querySelector('[data-apply=lb]'); b && b.click(); };
+      const loop = async () => {
+        await sleep(1200);
+        while (alive) {
+          if (!(await ready())) break;
+          reset(); cur.classList.add('on'); move(auto.clientWidth * .55, auto.clientHeight * .5);
+          await sleep(1400);
+          const ok = await go('[data-apply=ln]') && await go('.btn.pri[data-ct=opts]') && await go('[data-zt=s_sofa]') &&
+            await go('[data-o=s_sofa_3]') && await go('.btn.pri[data-ct=budget]');
+          await sleep(ok ? 2600 : 800);
+          if (!ok && alive) { cur.classList.remove('on'); await sleep(4000); }
+        }
+      };
+      new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && wake) { wake(); wake = null; } }, { threshold: .55 }).observe(auto);
+      f.addEventListener('load', () => { if (doc()) loop(); }, { once: true });
+      stopAuto = () => {
+        if (!alive) return;
+        alive = false; touched = true; cur.classList.remove('on'); if (wake) { wake(); wake = null; }
+        reset(); // quien la usa empieza desde la propuesta base
+      };
+      // Si el visitante no la llegó a usar, deja su selección de /demo como estaba
+      addEventListener('pagehide', () => { if (touched) return; try { saved == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, saved); } catch (e) {} });
+    }
     const deactivate = () => screens.forEach(s => { s.classList.remove('active'); s.querySelector('iframe').tabIndex = -1; });
     screens.forEach(s => s.querySelector('.use').addEventListener('click', ev => {
       ev.stopPropagation();
       if (innerWidth < 700) { location.href = '/demo'; return; }
+      if (s === auto) stopAuto();
       deactivate(); s.classList.add('active');
       const f = s.querySelector('iframe'); f.tabIndex = 0; f.focus();
     }));
