@@ -27,16 +27,15 @@ export default function CreateStudio({ cfg }: { cfg: PublicCfg }) {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h2 style={{ marginTop: 0 }}>Crear tu estudio</h2>
+    <form onSubmit={submit}>
       <label htmlFor="n">Nombre del estudio</label>
       <input id="n" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       <label htmlFor="s">Dirección web</label>
       <input id="s" value={s} maxLength={40} onChange={(e) => { setTouched(true); setSlug(slugify(e.target.value)); }} />
-      <p className="mut">Tus proyectos quedarán en /{s || 'tu-estudio'}/nombre-del-proyecto</p>
+      <p className="mut small" style={{ overflowWrap: 'anywhere' }}>Tus clientes verán /{s || 'tu-estudio'}/nombre-del-proyecto</p>
       {!valid && s && <p className="err">Usa entre 3 y 40 letras, números o guiones.</p>}
-      <div className="row" style={{ marginTop: '1rem' }}><button className="pri" disabled={busy || !valid || !name.trim()}>Crear estudio</button></div>
-      {err && <p className="err">{err}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="pri big" disabled={busy || !valid || !name.trim()}>{busy ? 'Creando…' : 'Crear estudio'}</button>
     </form>
   );
 }
