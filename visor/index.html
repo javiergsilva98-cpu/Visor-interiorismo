@@ -1544,7 +1544,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
       const first=!loaded;P=migrate(d);loaded=true;fixSel();
       {const m=/^#vista-(\d+)$/.exec(location.hash);if(first&&m&&+m[1]<=P.views.length)vi=+m[1]-1}
       resetHist();renderAll();setTimeout(preloadAll,800);if(first&&wantInbox)openInbox();
-    }else if(!snap.metadata?.fromCache){loaded=true;renderPanel()}
+    }else if(!snap.metadata?.fromCache){const first=!loaded;loaded=true;renderPanel();if(first&&wantInbox)openInbox()}
   },()=>{clearTimeout(tm);loaded=true;toast('No se pudo leer el proyecto guardado')});
 })();
 }
