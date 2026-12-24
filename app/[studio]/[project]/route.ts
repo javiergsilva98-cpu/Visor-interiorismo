@@ -1,7 +1,7 @@
 import { visorResponse } from '@/lib/visor-response';
 import { serverSupabase } from '@/lib/supabase/server';
 import { supabaseConfig } from '@/lib/env';
-import { SLUG_RE, RESERVED } from '@/lib/slugs';
+import { SLUG_RE, RESERVED, validProjectSlug } from '@/lib/slugs';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ const page = (title: string, text: string, status: number) =>
 export async function GET(_req: Request, { params }: { params: Promise<{ studio: string; project: string }> }) {
   const { studio, project } = await params;
   const notFound = () => page('Proyecto no encontrado', 'El enlace no existe o el estudio aún no lo ha publicado.', 404);
-  if (RESERVED.has(studio) || !SLUG_RE.test(studio) || !SLUG_RE.test(project)) return notFound();
+  if (RESERVED.has(studio) || !SLUG_RE.test(studio) || !validProjectSlug(project)) return notFound();
 
   const cfg = supabaseConfig();
   const sb = await serverSupabase();

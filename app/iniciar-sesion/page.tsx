@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const signedIn = !!user && !user.is_anonymous;
   if (signedIn) {
     const { data: studios } = await sb.from('studios').select('slug').order('created_at').limit(1);
-    if (studios?.[0]) redirect(`/${studios[0].slug}`);
+    if (studios?.[0]) redirect(`/${studios[0].slug}/admin`);
   }
   const { error } = await searchParams;
 
