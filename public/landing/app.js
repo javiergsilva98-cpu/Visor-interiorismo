@@ -141,7 +141,7 @@
       f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${k})`;
     });
     fit(); addEventListener('resize', fit);
-    // Sin la ayuda inicial dentro de los mockups (no toca la de /demo)
+    // Sin la ayuda inicial dentro de los mockups (no toca la de la demo)
     const hideCoach = f => { try { const d = f.contentDocument; if (d && !d.getElementById('lp-nocoach')) { const st = d.createElement('style'); st.id = 'lp-nocoach'; st.textContent = '#coach{display:none!important}'; d.head.appendChild(st); } } catch (e) {} };
     // Se cargan solo al acercarse
     const lo = new IntersectionObserver(es => es.forEach(e => {
@@ -197,13 +197,13 @@
         alive = false; touched = true; cur.classList.remove('on'); if (wake) { wake(); wake = null; }
         reset(); // quien la usa empieza desde la propuesta base
       };
-      // Si el visitante no la llegó a usar, deja su selección de /demo como estaba
+      // Si el visitante no la llegó a usar, deja su selección de la demo como estaba
       addEventListener('pagehide', () => { if (touched) return; try { saved == null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, saved); } catch (e) {} });
     }
     const deactivate = () => screens.forEach(s => { s.classList.remove('active'); s.querySelector('iframe').tabIndex = -1; });
     screens.forEach(s => s.querySelector('.use').addEventListener('click', ev => {
       ev.stopPropagation();
-      if (innerWidth < 700) { location.href = '/demo'; return; }
+      if (innerWidth < 700) { location.href = '/demoestudio/demo1'; return; }
       if (s === auto) stopAuto();
       deactivate(); s.classList.add('active');
       const f = s.querySelector('iframe'); f.tabIndex = 0; f.focus();
