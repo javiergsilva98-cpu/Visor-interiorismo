@@ -23,7 +23,7 @@ export default function CreateStudio({ cfg }: { cfg: PublicCfg }) {
         : error.code === '23505' ? 'Esa dirección ya está cogida. Prueba otra.' : 'No se pudo crear el estudio.');
       return;
     }
-    location.href = `/${s}`;
+    location.href = `/${s}/admin`;
   }
 
   return (
