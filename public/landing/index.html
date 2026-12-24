@@ -151,15 +151,27 @@
     <p class="eyebrow reveal">El visor</p>
     <h2 class="reveal">Así lo ve tu cliente</h2>
     <p class="lead reveal">Pulsa una etiqueta sobre la imagen, elige otra opción y el presupuesto se actualiza. Desde el ordenador o desde el móvil, con un enlace.</p>
-    <div class="devices">
-      <figure class="laptop reveal">
-        <div class="laptop-screen"><img src="/landing/img/visor-escritorio.webp" alt="El visor en el ordenador: salón con etiquetas sobre cada mueble y panel lateral con estilos y opciones" width="1600" height="1000" loading="lazy"></div>
+    <div class="devices" id="devices">
+      <figure class="laptop">
+        <div class="laptop-lid">
+          <div class="laptop-screen live" data-w="1440" data-h="900">
+            <img class="poster" src="/landing/img/visor-escritorio.webp" alt="El visor en el ordenador: salón con etiquetas sobre cada mueble y panel lateral con estilos y opciones" width="1600" height="1000" loading="lazy">
+            <iframe title="Demo del visor en versión ordenador" data-src="/demo" tabindex="-1"></iframe>
+            <button class="use" type="button">Pulsa para usarlo</button>
+          </div>
+        </div>
         <div class="laptop-base" aria-hidden="true"></div>
       </figure>
-      <figure class="phone reveal">
-        <img src="/landing/img/visor-movil.webp" alt="El visor en el móvil, con el botón Personalizar y el total estimado" width="585" height="1266" loading="lazy">
+      <figure class="phone">
+        <div class="phone-screen live" data-w="390" data-h="844">
+          <img class="poster" src="/landing/img/visor-movil.webp" alt="El visor en el móvil, con el botón Personalizar y el total estimado" width="585" height="1266" loading="lazy">
+          <iframe title="Demo del visor en versión móvil" data-src="/demo" tabindex="-1"></iframe>
+          <button class="use" type="button">Pulsa para usarlo</button>
+        </div>
       </figure>
     </div>
+    <p class="fine devices-note">Es la demo real: pulsa una pantalla para usarla y pulsa fuera para seguir bajando.</p>
+    <p class="fine devices-note-m">Es la demo real. En el móvil se abre a pantalla completa.</p>
   </div>
 </section>
 

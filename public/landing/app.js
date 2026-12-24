@@ -97,5 +97,46 @@
   const pre = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager'); pre.unobserve(e.target); } }), { rootMargin: '150% 0px' });
   scrubs.forEach(s => pre.observe(s.sec));
 
+
+  // C1: la tapa del portátil se abre con el scroll y las pantallas son la demo real
+  const devices = document.getElementById('devices');
+  if (devices) {
+    const lid = () => {
+      const r = devices.getBoundingClientRect(), vh = innerHeight;
+      const p = reduce ? 1 : Math.max(0, Math.min(1, (vh * .95 - r.top) / (vh * .7)));
+      const e = p * p * (3 - 2 * p);
+      devices.style.setProperty('--lid', (1 - e).toFixed(3));
+      devices.style.setProperty('--ph', Math.max(0, 1 - Math.max(0, p - .55) / .45).toFixed(3));
+    };
+    let t = false;
+    addEventListener('scroll', () => { if (!t) { t = true; requestAnimationFrame(() => { t = false; lid(); }); } }, { passive: true });
+    addEventListener('resize', lid); lid();
+    const screens = [...devices.querySelectorAll('.live')];
+    const fit = () => screens.forEach(s => {
+      const f = s.querySelector('iframe'), w = +s.dataset.w, h = +s.dataset.h, k = s.clientWidth / w;
+      f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${k})`;
+    });
+    fit(); addEventListener('resize', fit);
+    // Sin la ayuda inicial dentro de los mockups (no toca la de /demo)
+    const hideCoach = f => { try { const d = f.contentDocument; if (d && !d.getElementById('lp-nocoach')) { const st = d.createElement('style'); st.id = 'lp-nocoach'; st.textContent = '#coach{display:none!important}'; d.head.appendChild(st); } } catch (e) {} };
+    // Se cargan solo al acercarse
+    const lo = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      screens.forEach(s => { const f = s.querySelector('iframe'); f.addEventListener('load', () => { s.classList.add('loaded'); hideCoach(f); }, { once: true }); f.src = f.dataset.src; });
+      lo.disconnect();
+    }), { rootMargin: '600px 0px' });
+    lo.observe(devices);
+    // Pulsar para usar; pulsar fuera para seguir haciendo scroll
+    const deactivate = () => screens.forEach(s => { s.classList.remove('active'); s.querySelector('iframe').tabIndex = -1; });
+    screens.forEach(s => s.querySelector('.use').addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (innerWidth < 700) { location.href = '/demo'; return; }
+      deactivate(); s.classList.add('active');
+      const f = s.querySelector('iframe'); f.tabIndex = 0; f.focus();
+    }));
+    document.addEventListener('click', ev => { if (!devices.contains(ev.target)) deactivate(); });
+    addEventListener('keydown', ev => { if (ev.key === 'Escape') deactivate(); });
+  }
+
   document.getElementById('year').textContent = new Date().getFullYear();
 })();
