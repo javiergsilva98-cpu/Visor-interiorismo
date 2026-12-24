@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { publicProjectUrl } from '@/lib/domains';
 
 // Modelo y lecturas del panel del estudio. Lo usan la página (servidor), el panel (navegador) y la demo.
 
@@ -37,8 +38,8 @@ export interface PanelStore {
 export class PanelError extends Error {}
 
 export const projectPath = (studioSlug: string, projectSlug: string) => `/${studioSlug}/${projectSlug}`;
-/** Enlace que se manda al cliente. Único sitio donde se construye. */
-export const publicUrl = (origin: string, studioSlug: string, projectSlug: string) => origin + projectPath(studioSlug, projectSlug);
+/** Enlace que se manda al cliente, con el dominio propio del estudio si lo tiene activo. */
+export const publicUrl = publicProjectUrl;
 
 export const isPending = (r: Response) => r.last && (r.kind === 'approval' ? r.status === 'new' : !r.seen);
 

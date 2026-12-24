@@ -42,6 +42,8 @@ export function visorResponse(config: VisorConfig | null, status = 200): Respons
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': csp,
       'Cache-Control': config ? 'private, no-store' : 'public, max-age=0, must-revalidate',
+      // En el dominio propio del estudio la ruta es /<proyecto> y no la cubren las cabeceras de next.config.ts.
+      ...(config ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
     },
   });
 }

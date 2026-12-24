@@ -24,5 +24,10 @@ export default async function Page({ params }: { params: Promise<{ studio: strin
   if (error) throw error; // un fallo de lectura no es lo mismo que «no existe»
   if (!st) notFound(); // RLS: solo devuelve el estudio si eres miembro
 
-  return <Panel cfg={cfg} studio={st} email={user.email ?? ''} initial={await loadPanel(sb as unknown as SupabaseClient, st)} />;
+  const [initial, { data: dom, error: noDomains }] = await Promise.all([
+    loadPanel(sb as unknown as SupabaseClient, st),
+    sb.from('studio_domains').select('domain,active').eq('studio_id', st.id).maybeSingle(),
+  ]);
+  // Sin supabase/domains.sql la consulta da error: el panel no enseña Ajustes y los enlaces son los de siempre.
+  return <Panel cfg={cfg} studio={st} email={user.email ?? ''} initial={initial} domain={dom?.active ? dom.domain : null} settings={!noDomains} />;
 }

@@ -14,7 +14,7 @@ type Tab = 'proyectos' | 'respuestas';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Panel del estudio. Sin cfg funciona como demo, con datos ficticios. */
-export default function Panel({ cfg, studio, email, initial }: { cfg: PublicCfg | null; studio: Studio; email: string; initial: PanelData | null }) {
+export default function Panel({ cfg, studio, email, initial, domain = null, settings = false }: { cfg: PublicCfg | null; studio: Studio; email: string; initial: PanelData | null; domain?: string | null; settings?: boolean }) {
   const [store] = useState<PanelStore>(() => (cfg ? supabaseStore(cfg, studio) : demoStore()));
   const [data, setData] = useState<PanelData | null>(initial);
   const [tab, setTab] = useState<Tab>('proyectos');
@@ -65,7 +65,7 @@ export default function Panel({ cfg, studio, email, initial }: { cfg: PublicCfg 
   const changeFilter = (f: Partial<typeof filter>) => { setFilter({ ...filter, ...f }); setKept(new Set()); setOpen(null); };
 
   async function copy(p: Project) {
-    const url = publicUrl(location.origin, studio.slug, p.slug);
+    const url = publicUrl(location.origin, studio.slug, p.slug, domain);
     try { await navigator.clipboard.writeText(url); setMsg({ text: `Enlace de «${p.title}» copiado.` }); } catch { setMsg({ text: url }); }
   }
 
@@ -75,7 +75,12 @@ export default function Panel({ cfg, studio, email, initial }: { cfg: PublicCfg 
       {store.demo && <p className="note"><b>Panel de demostración con datos ficticios.</b> Lo que apruebes como cliente en la <a href="/demoestudio/demo1">Vivienda Olivo</a> aparece aquí, solo en este navegador. El resto de cambios se pierde al recargar.</p>}
       <header className="proj">
         <div><h1>{studio.name}</h1>{email && <p className="mut">{email}</p>}</div>
-        {!store.demo && <form action="/cerrar-sesion" method="post"><button>Cerrar sesión</button></form>}
+        {!store.demo && (
+          <div className="row">
+            {settings && <a className="btn" href={`/${studio.slug}/admin/ajustes`}>Ajustes</a>}
+            <form action="/cerrar-sesion" method="post"><button>Cerrar sesión</button></form>
+          </div>
+        )}
       </header>
       <nav className="tabs" aria-label="Secciones del panel">
         <a href="#proyectos" aria-current={tab === 'proyectos' ? 'page' : undefined}>Proyectos</a>

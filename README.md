@@ -12,6 +12,7 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 | `/proyectos/demo` | Visor con los renders del proyecto real, sin base de datos (envío por WhatsApp o email), `noindex` |
 | `/iniciar-sesion` | Acceso del estudio por enlace mágico (sin contraseñas) |
 | `/<estudio>/admin` | Panel privado del estudio: proyectos (crear con renders, publicar, archivar, borrar) y respuestas de los clientes. `/<estudio>` redirige aquí |
+| `/<estudio>/admin/ajustes` | Dominio propio del estudio (lo pide el propietario) |
 | `/<estudio>/<proyecto>` | Visor con datos reales: editor para el estudio, «Enviar al estudio» para clientes |
 
 ## Cómo funciona
@@ -50,6 +51,18 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - `supabase/panel.sql`: cliente y archivado del proyecto, título igual en panel y visor, y qué envíos ha visto el estudio (`selection_reviews`). Hay que ejecutarlo **antes** de desplegar el panel.
 - Archivar despublica: el enlace del cliente deja de funcionar. Sin renders no se puede publicar.
 - `admin` y `ajustes` están reservados y no sirven como dirección de proyecto.
+
+## Dominio propio
+
+`proyectos.estudio.com/<proyecto>` enseña lo mismo que `/<estudio>/<proyecto>`. Lo resuelve `proxy.ts` con `lib/domains.ts` y la tabla `studio_domains`.
+
+- **Apagado por defecto:** hasta ejecutar `supabase/domains.sql` la web se comporta igual que antes y `/<estudio>/admin/ajustes` lo dice.
+- **Encenderlo (una vez):** ejecutar `supabase/domains.sql` y poner `CNAME_TARGET` en Vercel (el valor sale en Settings → Domains al añadir el primer dominio).
+- **Alta de un estudio:** 1) el propietario escribe su dominio en Ajustes; 2) se añade ese dominio en Vercel → Settings → Domains; 3) el estudio crea el CNAME; 4) cuando Vercel lo da por válido, `update public.studio_domains set active = true where domain = '…';`.
+- **Baja:** el estudio lo quita en Ajustes, y hay que borrarlo también en Vercel. La web tarda hasta un minuto en notar los cambios.
+- En ese dominio solo se ven los proyectos de ese estudio. `/` no los lista; `/admin` y `/iniciar-sesion` redirigen al dominio principal, donde está la sesión del estudio, así que no hay que tocar las Redirect URLs de Supabase.
+- La sesión anónima del cliente va por dominio: si ya respondió en el enlace antiguo, en el nuevo cuenta como otro cliente.
+- Si la web principal cambia de dominio, hay que poner `SITE_HOST` antes de conectarlo; si no, se trataría como el de un estudio sin activar.
 
 ## Proyecto de ejemplo
 
