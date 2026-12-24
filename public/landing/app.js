@@ -102,11 +102,13 @@
   const devices = document.getElementById('devices');
   if (devices) {
     const lid = () => {
-      const r = devices.getBoundingClientRect(), vh = innerHeight;
-      const p = reduce ? 1 : Math.max(0, Math.min(1, (vh * .95 - r.top) / (vh * .7)));
-      const e = p * p * (3 - 2 * p);
+      // La sección se queda fija: la tapa se abre en el primer 60 % del recorrido y el móvil entra después
+      const sec = document.getElementById('visor'), r = sec.getBoundingClientRect(), vh = innerHeight;
+      const p = reduce ? 1 : Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
+      const a = Math.min(1, p / .6), e = a * a * (3 - 2 * a);
+      const b = Math.max(0, Math.min(1, (p - .6) / .3));
       devices.style.setProperty('--lid', (1 - e).toFixed(3));
-      devices.style.setProperty('--ph', Math.max(0, 1 - Math.max(0, p - .55) / .45).toFixed(3));
+      devices.style.setProperty('--ph', (1 - b * b * (3 - 2 * b)).toFixed(3));
     };
     let t = false;
     addEventListener('scroll', () => { if (!t) { t = true; requestAnimationFrame(() => { t = false; lid(); }); } }, { passive: true });
