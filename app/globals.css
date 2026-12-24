@@ -12,6 +12,7 @@ input{width:100%;padding:.7rem .8rem;border:1px solid var(--line);border-radius:
 button,.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1rem;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
 button.pri,.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:disabled{opacity:.55;cursor:default}
+.btn.alert{background:light-dark(#fbeacb,#40301a);border-color:transparent}
 .row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
 .proj{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
 .tag{font-size:.8rem;padding:.1rem .5rem;border-radius:99px;border:1px solid var(--line)}

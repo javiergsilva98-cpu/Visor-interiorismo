@@ -5,7 +5,7 @@ import { projectSlug } from '@/lib/slugs';
 
 type P = { id: string; slug: string; title: string; published: boolean; updated_at: string };
 
-export default function Projects({ cfg, studio, initial }: { cfg: PublicCfg; studio: { id: string; slug: string }; initial: P[] }) {
+export default function Projects({ cfg, studio, initial, pending }: { cfg: PublicCfg; studio: { id: string; slug: string }; initial: P[]; pending: Record<string, number> }) {
   const sb = browserSupabase(cfg);
   const [list, setList] = useState<P[]>(initial);
   const [title, setTitle] = useState('');
@@ -37,7 +37,7 @@ export default function Projects({ cfg, studio, initial }: { cfg: PublicCfg; stu
   }
 
   async function remove(p: P) {
-    if (!confirm(`¿Borrar «${p.title}» y las selecciones de sus clientes? No se puede deshacer.`)) return;
+    if (!confirm(`¿Borrar «${p.title}», las selecciones y las aprobaciones de sus clientes? No se puede deshacer.`)) return;
     const { error } = await sb.from('projects').delete().eq('id', p.id);
     if (error) { setMsg('No se pudo borrar.'); return; }
     setList(list.filter((x) => x.id !== p.id));
@@ -61,6 +61,7 @@ export default function Projects({ cfg, studio, initial }: { cfg: PublicCfg; stu
               <p className="mut" style={{ fontSize: '.85rem' }}>{url(p)} · {new Date(p.updated_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</p>
             </div>
             <div className="row">
+              {pending[p.id] > 0 && <a className="btn alert" href={`${url(p)}#aprobaciones`}>{pending[p.id]} {pending[p.id] === 1 ? 'aprobada' : 'aprobadas'} por revisar</a>}
               <a className="btn pri" href={url(p)}>Abrir y editar</a>
               <button onClick={() => togglePublish(p)}>{p.published ? 'Despublicar' : 'Publicar'}</button>
               <button onClick={() => copy(p)} disabled={!p.published} title={p.published ? '' : 'Publica el proyecto para compartirlo'}>Copiar enlace</button>
@@ -70,7 +71,7 @@ export default function Projects({ cfg, studio, initial }: { cfg: PublicCfg; stu
         </div>
       ))}
       <p className="mut" style={{ marginTop: '2rem', fontSize: '.85rem' }}>
-        Solo los proyectos publicados se ven con el enlace. Los borradores solo los ve tu estudio. Las selecciones de tus clientes aparecen en el editor de cada proyecto.
+        Solo los proyectos publicados se ven con el enlace. Los borradores solo los ve tu estudio. Cuando un cliente aprueba su selección, verás el aviso junto al proyecto.
       </p>
     </>
   );
