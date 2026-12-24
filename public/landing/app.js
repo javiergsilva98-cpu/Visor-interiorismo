@@ -1,4 +1,6 @@
 (() => {
+  document.documentElement.classList.add('js');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const compare = document.getElementById('compare');
   const range = document.getElementById('c-range');
   const after = document.getElementById('c-after');
@@ -43,6 +45,57 @@
   const nav = document.querySelector('.nav');
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
   onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+
+
+  // W5: aparición de bloques y contadores
+  const counters = el => el.querySelectorAll('.count').forEach(c => {
+    const to = +c.dataset.to; if (reduce || !to) return;
+    const t0 = performance.now(), dur = 1200;
+    const step = t => { const k = Math.min(1, (t - t0) / dur); c.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    c.textContent = '0'; requestAnimationFrame(step);
+  });
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in'); counters(e.target); io.unobserve(e.target);
+  }), { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => reduce ? el.classList.add('in') : io.observe(el));
+
+  // W1 y W2: scroll scrubbing
+  const scrubs = [...document.querySelectorAll('[data-scrub]')].map(sec => ({
+    sec,
+    layers: [...sec.querySelectorAll('.layer')],
+    items: [...sec.querySelectorAll('.steps-mini li')],
+    bar: sec.querySelector('.scrub-bar'),
+    clock: sec.querySelector('.clock'),
+    hours: sec.dataset.clock ? sec.dataset.clock.split(',').map(Number) : null,
+    last: -1
+  }));
+  const fmt = h => { const m = Math.round((h % 1) * 60 / 15) * 15; const hh = Math.floor(h) + (m === 60 ? 1 : 0); return String(hh).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const vh = innerHeight;
+    scrubs.forEach(s => {
+      const r = s.sec.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > 2 * vh) return;
+      const p = Math.max(0, Math.min(1, -r.top / (r.height - vh)));
+      const n = s.layers.length;
+      // Se detiene un poco en cada imagen: mezcla solo en el 45 % central de cada tramo
+      const raw = p * (n - 1), seg = Math.min(n - 2, Math.floor(raw)), f = raw - seg;
+      const k = reduce ? (f < .5 ? 0 : 1) : Math.max(0, Math.min(1, (f - .275) / .45));
+      const pos = seg + k;
+      s.layers.forEach((l, i) => { l.style.opacity = i === 0 ? 1 : Math.max(0, Math.min(1, pos - (i - 1))); });
+      const act = Math.round(pos);
+      if (act !== s.last) { s.items.forEach((li, i) => li.classList.toggle('on', i === act)); s.last = act; }
+      if (s.bar) s.bar.style.setProperty('--p', p.toFixed(3));
+      if (s.clock && s.hours) { const h = s.hours[seg] + (s.hours[seg + 1] - s.hours[seg]) * k; s.clock.textContent = fmt(h); }
+    });
+  };
+  const onScrub = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  if (scrubs.length) { addEventListener('scroll', onScrub, { passive: true }); addEventListener('resize', onScrub); update(); }
+  // Las capas se cargan al acercarse a la sección
+  const pre = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager'); pre.unobserve(e.target); } }), { rootMargin: '150% 0px' });
+  scrubs.forEach(s => pre.observe(s.sec));
 
   document.getElementById('year').textContent = new Date().getFullYear();
 })();

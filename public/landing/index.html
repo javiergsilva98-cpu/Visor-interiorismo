@@ -33,6 +33,7 @@
     </a>
     <nav aria-label="Principal">
       <ul class="nav-links">
+        <li><a href="#estilos">Demo en vivo</a></li>
         <li><a href="#como-funciona">Cómo funciona</a></li>
         <li><a href="#para-quien">Para quién</a></li>
         <li><a href="#funciones">Funciones</a></li>
@@ -53,7 +54,7 @@
     <div class="hero-copy">
       <p class="eyebrow">Para estudios de interiorismo y promotoras</p>
       <h1>Tus clientes eligen su casa <i>antes de que exista</i></h1>
-      <p class="lead">Convierte los renders que ya tienes en un visor interactivo. Tus clientes cambian muebles y acabados, comparan propuestas y te envían su elección con el presupuesto. Sin 3D ni modelado a medida.</p>
+      <p class="lead">Un visor web donde tu cliente cambia muebles y acabados sobre tus renders y te envía su elección con el presupuesto. Sin 3D ni modelado a medida.</p>
       <div class="cta-row">
         <a class="btn" href="/demo">Probar la demo</a>
         <a class="btn btn-ghost" href="#como-funciona">Ver cómo funciona</a>
@@ -62,7 +63,7 @@
     </div>
 
     <figure class="stage" aria-label="Ejemplo interactivo: cambia el sofá del salón">
-      <div class="compare" id="compare" style="--pos:30%">
+      <div class="compare hint" id="compare" style="--pos:30%">
         <img class="c-after" id="c-after" src="/landing/img/salon-salvia.webp" alt="Salón con el sofá en verde salvia" width="1344" height="756" fetchpriority="high">
         <div class="c-before"><img src="/landing/img/salon-base.webp" alt="Salón con el sofá original en tono crudo" width="1344" height="756"></div>
         <span class="c-tag c-tag-l">Antes</span>
@@ -83,13 +84,83 @@
 </section>
 
 <!-- PILARES -->
-<section class="strip" aria-label="Lo esencial">
+<section class="strip" aria-label="La demo en cifras">
   <ul class="wrap strip-in">
-    <li><b>Con tus renders</b><span>Los que ya exportas de tu programa de siempre</span></li>
-    <li><b>Sin motor 3D</b><span>Nada que modelar ni instalar</span></li>
-    <li><b>Vista 360°</b><span>Y plano con puntos de cámara</span></li>
-    <li><b>Presupuesto al momento</b><span>Cada opción con su precio</span></li>
+    <li class="reveal"><b><span class="count" data-to="8">8</span> vistas</b><span>De una vivienda de ejemplo de 95 m²</span></li>
+    <li class="reveal"><b><span class="count" data-to="126">126</span> opciones</b><span>De muebles y acabados en 39 zonas</span></li>
+    <li class="reveal"><b><span class="count" data-to="5">5</span> propuestas</b><span>Estilos completos con un clic</span></li>
+    <li class="reveal"><b>Del día a la noche</b><span>La misma estancia con cada luz</span></li>
   </ul>
+</section>
+
+<!-- W1: ESTILOS CON SCROLL -->
+<section class="scrub" id="estilos" aria-label="Un mismo salón en cuatro estilos" data-scrub>
+  <div class="scrub-sticky">
+    <div class="wrap scrub-in">
+      <div class="scrub-media">
+        <img class="layer" src="/landing/img/scrub/base_salon.webp" alt="Salón en su propuesta base, con roble natural y lino" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/salon-look-nordico.webp" alt="El mismo salón en estilo nórdico claro" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/salon-look-mediterraneo.webp" alt="El mismo salón en estilo mediterráneo, con sofá terracota" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/salon-look-oscuro.webp" alt="El mismo salón en estilo contemporáneo oscuro" width="1344" height="756" loading="lazy">
+        <span class="scrub-tag">Misma cámara · un clic</span>
+      </div>
+      <div class="scrub-copy">
+        <p class="eyebrow">Propuestas completas</p>
+        <h2>Un mismo salón, <i>cuatro estilos</i></h2>
+        <ol class="steps-mini">
+          <li><b>Propuesta base</b><span>Roble natural, lino y blancos rotos.</span><i class="pal" style="--a:#c9a77c;--b:#e8e1d4;--c:#f4f1ea"></i></li>
+          <li><b>Nórdico claro</b><span>Maderas claras, grises perla y blancos.</span><i class="pal" style="--a:#d9c9ae;--b:#bfbfbb;--c:#f6f5f2"></i></li>
+          <li><b>Mediterráneo</b><span>Terracotas, fibras naturales y enea.</span><i class="pal" style="--a:#b4593a;--b:#c9a46c;--c:#efe4d2"></i></li>
+          <li><b>Contemporáneo oscuro</b><span>Antracitas, maderas ahumadas y negro mate.</span><i class="pal" style="--a:#2b2b2a;--b:#5b4a3c;--c:#a39d95"></i></li>
+        </ol>
+        <div class="scrub-bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- W2: LUZ CON SCROLL -->
+<section class="scrub scrub-dark" id="luz" aria-label="El salón con la luz de cada momento del día" data-scrub data-clock="9,13,19.5,22.5">
+  <div class="scrub-sticky">
+    <div class="wrap scrub-in">
+      <div class="scrub-media">
+        <img class="layer" src="/landing/img/scrub/salon-luz-manana.webp" alt="Salón con la luz de la mañana" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/base_salon.webp" alt="Salón a mediodía" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/salon-luz-atardecer.webp" alt="Salón al atardecer, con luz cálida" width="1344" height="756" loading="lazy">
+        <img class="layer" src="/landing/img/scrub/salon-luz-noche.webp" alt="Salón de noche, con las luces encendidas" width="1344" height="756" loading="lazy">
+        <span class="scrub-tag clock" aria-hidden="true">09:00</span>
+      </div>
+      <div class="scrub-copy">
+        <p class="eyebrow">Luz real</p>
+        <h2>Del día <i>a la noche</i></h2>
+        <ol class="steps-mini">
+          <li><b>Mañana</b><span>Luz suave y fría entrando por la terraza.</span></li>
+          <li><b>Mediodía</b><span>La estancia tal como se diseñó.</span></li>
+          <li><b>Atardecer</b><span>Sol bajo y tonos cálidos.</span></li>
+          <li><b>Noche</b><span>Foseados y lámparas encendidos.</span></li>
+        </ol>
+        <div class="scrub-bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- C1: EL VISOR -->
+<section class="sec showcase" id="visor">
+  <div class="wrap">
+    <p class="eyebrow reveal">El visor</p>
+    <h2 class="reveal">Así lo ve tu cliente</h2>
+    <p class="lead reveal">Pulsa una etiqueta sobre la imagen, elige otra opción y el presupuesto se actualiza. Desde el ordenador o desde el móvil, con un enlace.</p>
+    <div class="devices">
+      <figure class="laptop reveal">
+        <div class="laptop-screen"><img src="/landing/img/visor-escritorio.webp" alt="El visor en el ordenador: salón con etiquetas sobre cada mueble y panel lateral con estilos y opciones" width="1600" height="1000" loading="lazy"></div>
+        <div class="laptop-base" aria-hidden="true"></div>
+      </figure>
+      <figure class="phone reveal">
+        <img src="/landing/img/visor-movil.webp" alt="El visor en el móvil, con el botón Personalizar y el total estimado" width="585" height="1266" loading="lazy">
+      </figure>
+    </div>
+  </div>
 </section>
 
 <!-- CÓMO FUNCIONA -->
@@ -98,17 +169,17 @@
     <p class="eyebrow">Cómo funciona</p>
     <h2>Del render al cliente en tres pasos</h2>
     <ol class="steps">
-      <li>
+      <li class="reveal">
         <span class="num">1</span>
         <h3>Exporta las variantes</h3>
         <p>Desde la misma cámara, un render por opción: el sofá en tres tapizados, dos mesas de comedor, otro suelo. Solo cambia lo que el cliente puede elegir.</p>
       </li>
-      <li>
+      <li class="reveal">
         <span class="num">2</span>
         <h3>Marca las zonas</h3>
         <p>En el editor subes las imágenes y dibujas una vez la zona de cada mueble. El visor cambia solo esa parte del render, con una transición suave.</p>
       </li>
-      <li>
+      <li class="reveal">
         <span class="num">3</span>
         <h3>Comparte y recibe la elección</h3>
         <p>Tu cliente recorre la vivienda, prueba combinaciones, guarda favoritos y te envía su selección con notas y presupuesto.</p>
@@ -123,7 +194,7 @@
     <p class="eyebrow">Para quién</p>
     <h2>Pensado para quien ya trabaja con renders</h2>
     <div class="aud">
-      <article class="aud-card">
+      <article class="aud-card reveal">
         <img src="/landing/img/mueble.webp" alt="Salón con mueble de nogal bajo la televisión" width="1344" height="756" loading="lazy">
         <div class="aud-body">
           <h3>Estudios de interiorismo y arquitectura</h3>
@@ -135,7 +206,7 @@
           </ul>
         </div>
       </article>
-      <article class="aud-card">
+      <article class="aud-card reveal">
         <img src="/landing/img/comedor.webp" alt="Comedor con mesa de roble y sillas de madera" width="1344" height="756" loading="lazy">
         <div class="aud-body">
           <h3>Promotoras de obra nueva</h3>
@@ -157,32 +228,32 @@
     <p class="eyebrow">Funciones</p>
     <h2>Todo lo que tu cliente necesita para decidir</h2>
     <div class="feats">
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
         <h3>Cambio de muebles por zonas</h3>
         <p>Cada mueble o acabado cambia por separado y se ve al pasar el dedo o el ratón.</p>
       </div>
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>
         <h3>Propuestas y antes/después</h3>
         <p>Looks completos que cambian varias zonas a la vez y un comparador con deslizador.</p>
       </div>
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/></svg>
         <h3>Vistas 360° y plano</h3>
         <p>Recorre la vivienda con vistas panorámicas y salta de estancia desde el plano.</p>
       </div>
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6M9 7h3"/></svg>
         <h3>Presupuesto en vivo</h3>
         <p>Fichas de producto con precio y enlace. El total se actualiza con cada elección.</p>
       </div>
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
         <h3>Favoritos, notas y envío</h3>
         <p>El cliente guarda lo que le gusta, comenta y te envía su selección con un clic.</p>
       </div>
-      <div class="feat">
+      <div class="feat reveal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9l8-5 8 5v10"/><path d="M9 19v-6h6v6"/></svg>
         <h3>Avances de obra</h3>
         <p>Publica actualizaciones con fotos para que el cliente siga su proyecto en un solo sitio.</p>
@@ -200,9 +271,9 @@
       <div class="vs-col">
         <h3>Configurador 3D a medida</h3>
         <ul class="crosses">
-          <li>Modelado y desarrollo para cada proyecto</li>
-          <li>Equipo técnico especializado</li>
-          <li>Meses hasta que el cliente lo ve</li>
+          <li>Modelar en 3D cada estancia y cada opción</li>
+          <li>Desarrollo de software a medida por proyecto</li>
+          <li>Más tiempo y presupuesto antes de enseñar nada</li>
         </ul>
       </div>
       <div class="vs-col vs-us">
@@ -221,9 +292,9 @@
 <section class="sec" id="empezar">
   <div class="wrap pilot">
     <div>
-      <p class="eyebrow">Programa piloto</p>
-      <h2>Estamos abriendo plazas para los primeros estudios y promotoras</h2>
-      <p class="lead">Montamos contigo tu primer proyecto en el visor a partir de tus renders. Prueba la demo con una vivienda de ejemplo y mira cómo quedarían tus proyectos.</p>
+      <p class="eyebrow">Pruébalo</p>
+      <h2>Ponte en el lugar de tu cliente</h2>
+      <p class="lead">Recorre la Vivienda Olivo, una casa de ejemplo con 8 vistas. Cambia estilos y acabados, prueba la luz y prepara tu selección como lo haría un cliente.</p>
     </div>
     <div class="pilot-box">
       <a class="btn btn-lg" href="/demo">Probar la demo</a>
@@ -254,7 +325,7 @@
     </details>
     <details>
       <summary>¿Cuánto cuesta?</summary>
-      <p>Durante el piloto preparamos contigo el primer proyecto y acordamos las condiciones según el volumen. Pruébalo primero con la demo.</p>
+      <p>Todavía no hay precios publicados: el producto está en fase de pruebas. Mientras tanto, puedes probar la demo completa.</p>
     </details>
   </div>
 </section>
