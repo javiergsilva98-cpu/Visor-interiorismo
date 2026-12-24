@@ -3,6 +3,7 @@ import { serverSupabase } from '@/lib/supabase/server';
 import { supabaseConfig } from '@/lib/env';
 import { CNAME_TARGET } from '@/lib/domains';
 import { RESERVED, SLUG_RE } from '@/lib/slugs';
+import Brand from '@/components/ui/brand';
 import DomainForm from './domain-form';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,8 @@ export default async function Page({ params }: { params: Promise<{ studio: strin
 
   const { data: { user } } = await sb.auth.getUser();
   if (!user || user.is_anonymous) redirect('/iniciar-sesion');
-  const { data: st } = await sb.from('studios').select('id,name,slug').eq('slug', studio).maybeSingle();
+  const { data: st, error: readError } = await sb.from('studios').select('id,name,slug').eq('slug', studio).maybeSingle();
+  if (readError) throw readError; // un fallo de lectura no es lo mismo que «no existe»
   if (!st) notFound(); // RLS: solo devuelve el estudio si eres miembro
 
   const [{ data: member }, { data: row, error }] = await Promise.all([
@@ -27,7 +29,8 @@ export default async function Page({ params }: { params: Promise<{ studio: strin
   ]);
 
   return (
-    <main>
+    <main className="panel">
+      <div className="top"><Brand /></div>
       <p><a href={`/${st.slug}/admin`}>Volver al panel</a></p>
       <h1>Ajustes de {st.name}</h1>
       <h2>Dominio propio</h2>
