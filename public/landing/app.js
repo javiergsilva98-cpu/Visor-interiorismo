@@ -101,21 +101,9 @@
   scrubs.forEach(s => pre.observe(s.sec));
 
 
-  // C1: la tapa del portátil se abre con el scroll y las pantallas son la demo real
+  // C1: las pantallas de los mockups son la demo real
   const devices = document.getElementById('devices');
   if (devices) {
-    const lid = () => {
-      // La sección se queda fija: la tapa se abre en el primer 60 % del recorrido y el móvil entra después
-      const sec = document.getElementById('visor'), r = sec.getBoundingClientRect(), vh = innerHeight;
-      const p = reduce ? 1 : Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
-      const a = Math.min(1, p / .6), e = a * a * (3 - 2 * a);
-      const b = Math.max(0, Math.min(1, (p - .6) / .3));
-      devices.style.setProperty('--lid', (1 - e).toFixed(3));
-      devices.style.setProperty('--ph', (1 - b * b * (3 - 2 * b)).toFixed(3));
-    };
-    let t = false;
-    addEventListener('scroll', () => { if (!t) { t = true; requestAnimationFrame(() => { t = false; lid(); }); } }, { passive: true });
-    addEventListener('resize', lid); lid();
     const screens = [...devices.querySelectorAll('.live')];
     const fit = () => screens.forEach(s => {
       const f = s.querySelector('iframe'), w = +s.dataset.w, h = +s.dataset.h, k = s.clientWidth / w;

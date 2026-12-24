@@ -217,15 +217,11 @@ details p{color:var(--mut);padding:0 40px 24px 0;max-width:68ch}
 @media (prefers-reduced-motion:reduce){.scrub-media .layer{transition:none}}
 
 /* C1: el visor en pantallas, que se pueden usar */
-.lidscrub{position:relative;height:280vh}
-.lid-sticky{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100svh - 64px);display:flex;align-items:center;overflow:hidden}
-.lid-sticky>.wrap{width:100%}
-.showcase .lead{margin-bottom:28px}
-.showcase h2{font-size:clamp(28px,3.2vw,40px)}
-.devices{position:relative;max-width:min(1040px,calc((100svh - 300px) * 1.75));margin:0 auto;padding-bottom:24px;perspective:1600px;perspective-origin:50% -30%}
+.showcase{overflow:hidden}
+.showcase .lead{margin-bottom:48px}
+.devices{position:relative;max-width:1040px;margin:0 auto;padding-bottom:40px}
 .laptop{margin:0;width:88%}
-.laptop-lid{position:relative;transform-origin:50% 100%;transform:rotateX(calc(var(--lid,1) * -90deg));transform-style:preserve-3d;will-change:transform}
-.laptop-back{position:absolute;inset:0;border-radius:18px 18px 6px 6px;background:radial-gradient(circle at 50% 50%,#d8d4ce 0 22px,transparent 23px),linear-gradient(160deg,#cfcbc4,#a9a49c);transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden}
+
 .laptop-screen{border:10px solid #1c1b19;border-bottom-width:14px;border-radius:18px 18px 6px 6px;background:#1c1b19;box-shadow:0 40px 80px -40px rgb(0 0 0/.5);backface-visibility:hidden}
 .laptop-base{position:relative;height:14px;margin:0 -6%;border-radius:0 0 18px 18px;background:linear-gradient(#e2dfda,#b9b5ae);box-shadow:0 20px 30px -20px rgb(0 0 0/.4)}
 .laptop-base::before{content:"";position:absolute;left:50%;top:0;width:14%;height:5px;margin-left:-7%;border-radius:0 0 6px 6px;background:#a9a49c}
@@ -239,8 +235,10 @@ details p{color:var(--mut);padding:0 40px 24px 0;max-width:68ch}
 .use{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-height:40px;padding:0 18px;border:0;border-radius:999px;background:rgb(20 20 19/.78);color:#fff;font:600 14px var(--sans);cursor:pointer;backdrop-filter:blur(6px);transition:opacity .2s}
 .live.active .use{opacity:0;pointer-events:none}
 .live.active{box-shadow:0 0 0 3px var(--acc)}
-.phone{position:absolute;right:0;bottom:0;width:24%;margin:0;border:8px solid #1c1b19;border-radius:34px;background:#1c1b19;box-shadow:0 40px 70px -30px rgb(0 0 0/.55);transform:translate(calc(var(--ph,0) * 60px),calc(var(--ph,0) * 120px));opacity:calc(1 - var(--ph,0))}
+.phone{position:absolute;right:0;bottom:0;width:24%;margin:0;border:8px solid #1c1b19;border-radius:34px;background:#1c1b19;box-shadow:0 40px 70px -30px rgb(0 0 0/.55);}
+.js .laptop.reveal{transform:translateY(60px) scale(.96)}
+.js .phone.reveal{transform:translate(40px,80px) rotate(4deg);transition-delay:.2s}
+.js .laptop.reveal.in,.js .phone.reveal.in{transform:none}
 .devices-note,.devices-note-m{text-align:center;margin-top:8px}
 .devices-note-m{display:none}
-@media (max-width:700px){.lidscrub{height:220vh}.devices{max-width:100%}.devices-note{display:none}.devices-note-m{display:block}.phone .use{display:none}.laptop{width:100%}.phone{width:34%;right:-4px;bottom:-10px;border-width:6px;border-radius:24px}.phone-screen.live{border-radius:18px}.use{font-size:12px;min-height:32px;padding:0 12px;bottom:10px}}
-@media (prefers-reduced-motion:reduce){.laptop-lid{transform:none}.phone{transform:none;opacity:1}}
+@media (max-width:700px){.devices-note{display:none}.devices-note-m{display:block}.phone .use{display:none}.laptop{width:100%}.phone{width:34%;right:-4px;bottom:-10px;border-width:6px;border-radius:24px}.phone-screen.live{border-radius:18px}.use{font-size:12px;min-height:32px;padding:0 12px;bottom:10px}}
