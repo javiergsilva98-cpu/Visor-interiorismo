@@ -54,8 +54,9 @@ button.dan{color:var(--bad)}
 .menu summary::-webkit-details-marker{display:none}
 .menu summary:hover{background:var(--soft)}
 .menu>div{position:absolute;right:0;bottom:calc(100% + 4px);z-index:5;min-width:12rem;padding:.35rem;background:var(--pan);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgb(0 0 0/.16)}
-.menu>div button{border-radius:8px;width:100%;border:0;background:none;min-height:44px;font-weight:500}
-.menu>div button:hover{background:var(--soft)}
+.menu>div :is(button,a){border-radius:8px;width:100%;border:0;background:none;min-height:44px;font-weight:500;display:flex;align-items:center;padding:.5rem 1.1rem;color:var(--ink);text-decoration:none}
+.menu>div button.dan{color:var(--bad)}
+.menu>div :is(button,a):hover{background:var(--soft)}
 .tag.new{background:var(--warn);border-color:transparent}
 .tag.ok{background:var(--ok);border-color:transparent}
 .tag.changes{background:#f6ded7;border-color:transparent}
