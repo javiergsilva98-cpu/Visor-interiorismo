@@ -46,10 +46,12 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 ## Desarrollo
 
 ```bash
-cp .env.example .env.local   # rellena URL y clave publicable de Supabase
+cp .env.example .env.local   # opcional: solo para usar otro proyecto de Supabase
 npm install
 npm run dev
 ```
+
+Sin variables se usa el proyecto de Supabase por defecto de `lib/env.ts` (URL y clave publicable, públicas por diseño). Base de datos nueva: ejecutar `supabase/schema.sql` y después `supabase/approvals.sql`.
 
 `npm run build` genera antes el puente (`public/visor-bridge.js`) y el HTML incrustado (`lib/visor-html.generated.ts`), ambos fuera de git.
 
