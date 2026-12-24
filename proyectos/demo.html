@@ -18,7 +18,7 @@
 <link rel="preload" href="/fonts/manrope-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#121211);--pan:light-dark(#fff,#1b1a19);--ink:light-dark(#1c1b19,#efebe5);--mut:light-dark(#6b655d,#a39d95);--line:light-dark(#e4dfd7,#2f2d2a);--soft:light-dark(#f4f1ec,#242321);--acc:#2f63a6;--accs:light-dark(#e6eef8,#1d2a3b);--dan:light-dark(#b8342d,#f07b72)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#121211);--pan:light-dark(#fff,#1b1a19);--ink:light-dark(#1c1b19,#efebe5);--mut:light-dark(#6b655d,#a39d95);--line:light-dark(#e4dfd7,#2f2d2a);--soft:light-dark(#f4f1ec,#242321);--acc:#2f63a6;--accs:light-dark(#e6eef8,#1d2a3b);--dan:light-dark(#b8342d,#f07b72);--ok:light-dark(#3d8347,#6fbf7a);--warn:light-dark(#c98a1b,#e0a94a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -391,10 +391,62 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 #lb .pv{left:10px}#lb .nx{right:10px}
 #lb footer{padding:12px 20px 18px;font-size:14px;text-align:center;color:#e9e4dc}
 @media(max-width:600px){#lb figure{padding:0 8px}}
+.apst{margin:0 22px 14px;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px}
+.apst.ok{border-color:var(--ok)}.apst.changes{border-color:var(--warn)}
+.apst b{font-size:15px}
+.apst p{margin:4px 0 0;color:var(--mut)}
+.apst q,.inb q{display:block;background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0 0;white-space:pre-line;color:var(--ink);overflow-wrap:anywhere}
+.apst .brow{margin-top:12px}
+.apst q::before,.apst q::after,.inb q::before,.inb q::after{content:none}
+.inb nav .on .stt.new{background:var(--pan)}
+.stt{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--accs);color:var(--ink);white-space:nowrap}
+.stt.ok{background:light-dark(#e0efe0,#1e3521)}.stt.changes{background:light-dark(#fbeacb,#40301a)}.stt.old{background:var(--soft);color:var(--mut)}
+dialog{border:0;padding:0;color:var(--ink);background:var(--pan);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.4);max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);overflow:auto}
+dialog::backdrop{background:rgba(12,12,11,.72)}
+dialog h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:27px;line-height:1.15}
+dialog .x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--pan);display:grid;place-items:center;flex:none}
+#apd{width:460px;padding:22px}
+#apd header,.inb>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#apd .sum{border-radius:14px;padding:12px 16px 4px;margin:16px 0}
+#apd .tot{margin:10px 0 8px}
+#apd label{display:block;font-size:14px;font-weight:600;margin:0 0 14px}
+#apd input[type=text]{display:block;width:100%;margin-top:6px;border:1px solid var(--line);background:var(--pan);border-radius:10px;padding:10px 12px;font-size:16px;font-weight:500}
+#apd .chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+#apd .chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--acc)}
+#inbox{width:1080px}
+.inb>header{position:sticky;top:0;z-index:2;background:var(--pan);border-bottom:1px solid var(--line);padding:16px 20px}
+.inb>header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.inb .cols{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:min(560px,70dvh)}
+.inb .cols>nav{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px}
+.inb nav button{border:1.5px solid transparent;background:none;border-radius:12px;padding:10px 12px;text-align:left;font-size:14px}
+.inb nav button:hover{background:var(--soft)}
+.inb nav button.on{border-color:var(--acc);background:var(--accs)}
+.inb nav button b,.inb nav button small{display:block}
+.inb nav button b{display:flex;justify-content:space-between;gap:8px;align-items:center;overflow-wrap:anywhere}
+.inb nav small{color:var(--mut);font-size:12.5px;margin-top:2px}
+.inb .det{padding:20px 24px 24px}
+.inb .dh{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.inb .dh h3{font-size:19px;overflow-wrap:anywhere}
+.inb .dh strong{font-size:26px;font-weight:600;white-space:nowrap}
+.inb h4{font-size:14px;margin:22px 0 8px}
+.inb .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:16px}
+.inb .shots figure{margin:0;font-size:12.5px;font-weight:600;color:var(--mut)}
+.inb .shots img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--soft);margin-bottom:5px}
+.inb .dif{list-style:none;margin:0;padding:0;font-size:14px}
+.inb .dif li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.inb .dif s{color:var(--mut)}
+.inb .dif b{white-space:nowrap;font-weight:600}
+.inb details summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+.inb .rv{background:var(--soft);border-radius:14px;padding:16px;margin-top:20px}
+.inb .rv h4{margin:0 0 8px}
+.inb .wn{font-size:13px;border-radius:10px;padding:9px 11px;background:light-dark(#fbeacb,#40301a);margin:14px 0 0}
+@media(max-width:760px){#inbox{width:100%}.inb .cols{grid-template-columns:1fr}.inb .cols>nav{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;overflow-x:auto}.inb nav button{flex:none;min-width:190px;max-width:240px}.inb .det{padding:16px 18px 22px}.inb .shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="lb" hidden role="dialog" aria-label="Fotos"></div>
 <div id="pb" hidden role="dialog" aria-label="Plano"></div>
+<dialog id="apd" aria-labelledby="apdT"></dialog>
+<dialog id="inbox" aria-labelledby="inbT"></dialog>
 <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="jfile" accept="application/json,.json" hidden>
 <script>
@@ -903,6 +955,108 @@ function fillThumbs(root){
     try{const p=await prepare(v,l.sel);const c=document.createElement('canvas');p.draw(c);const t=document.createElement('canvas');t.width=640;t.height=320;const r=2,sw=c.width,sh=c.width/r;t.getContext('2d').drawImage(c,0,Math.max(0,(c.height-sh)/2),sw,Math.min(sh,c.height),0,0,640,320);im.src=t.toDataURL('image/jpeg',.82)}catch(e){}});
 }
 
+/* ================= aprobación de la selección =================
+   El cliente aprueba en el paso 3: se guarda una copia cerrada (versión, fecha, productos y precios de ese momento).
+   Una versión aprobada no se edita: si el cliente cambia algo, aprueba otra. El estudio solo añade estado y respuesta.
+   Con base de datos viven en `approvals` (la versión y la fecha las pone el servidor); en las demos, en este navegador. */
+const APK=LSK+'-ap';
+let AP=[],apName='',inbId=null;
+const readLocalAp=()=>{try{const a=JSON.parse(localStorage.getItem(APK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const writeLocalAp=()=>{localStorage.setItem(APK,JSON.stringify(AP))};
+AP=readLocalAp();apName=AP.at(-1)?.name||'';
+const apSort=()=>AP.sort((a,b)=>(+b.at||0)-(+a.at||0)||(+b.v||0)-(+a.v||0));
+apSort();
+async function loadAp(){if(!db)return;try{const q=await db.collection('approvals').get();AP=q.docs.map(d=>({...d.data(),id:d.id}));apSort();apName=myAp()[0]?.name||''}catch(e){AP=[]}}
+const myAp=()=>AP.filter(a=>!db||a.uid===meId);
+const isLast=a=>!AP.some(b=>b.uid===a.uid&&+b.v>+a.v);
+const fdt=t=>new Date(+t||0).toLocaleString('es-ES',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ST={new:'Pendiente de revisar',ok:'Confirmada',changes:'Cambios pedidos'};
+const stOf=a=>ST[a.status]?a.status:'new';
+const stTag=a=>isLast(a)||stOf(a)!=='new'?`<span class="stt ${stOf(a)}">${ST[stOf(a)]}</span>`:'<span class="stt old">Sustituida</span>';
+const snapRows=sm=>rooms(sm).map(r=>({room:roomName(r.v),total:r.total,items:r.list.map(({z,o,price,extra})=>({z:z.id,zone:z.name,opt:o.name,price,extra:!!extra}))}));
+/* Diferencias entre dos copias. Un elemento que falta es el que trae de serie el estilo de la estancia. */
+function diffRows(a,b){
+  const m=rs=>new Map((rs||[]).flatMap(r=>(r.items||[]).map(i=>[i.z,{...i,room:r.room}]))),A=m(a),B=m(b),out=[];
+  for(const k of new Set([...A.keys(),...B.keys()])){const x=A.get(k),y=B.get(k);if(x?.opt===y?.opt)continue;const r=y||x;out.push({room:r.room,zone:r.zone,from:x?.opt||'Como en el estilo',to:y?.opt||'Como en el estilo',d:(+y?.price||0)-(+x?.price||0)})}
+  return out;
+}
+const apText=a=>`${P.title} — SELECCIÓN APROBADA (versión ${a.v})\nAprobada por ${a.name} el ${fdt(a.at)}\n${a.text||''}`;
+function apCard(){
+  const a=myAp()[0];if(!a)return'';
+  const same=sameSel(sel,a.sel||{}),d=totalOf(sel)-(+a.total||0),st=stOf(a);
+  return `<div class="apst ${st}" role="status"><b>Versión ${+a.v} aprobada</b> <span class="stt ${st}">${ST[st]}</span><p>${esc(fdt(a.at))} · ${eur(a.total)}</p>${a.reply?`<q><b>Respuesta del estudio</b>\n${esc(a.reply)}</q>`:''}${same?'':`<p style="color:var(--ink)">Has hecho cambios después de aprobar${d?` (${signed(d)})`:''}. No cuentan hasta que apruebes una versión nueva.</p>`}
+  <div class="brow">${same?'':'<button class="btn sm" data-apback>Volver a la versión aprobada</button>'}${OLIVO?'<button class="btn sm" data-inbox>Ver cómo le llega al estudio</button>':''}</div></div>`;
+}
+function apButton(){const a=myAp()[0];return a&&sameSel(sel,a.sel||{})&&(a.note||'')===note.trim()&&stOf(a)!=='changes'?'':`<button class="btn pri" data-approve style="flex-basis:100%">${I.check}${a?`Aprobar versión ${+a.v+1}`:'Aprobar selección'}</button>`}
+const apd=$('#apd'),inbox=$('#inbox');
+for(const d of[apd,inbox])d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()});
+function openApprove(){
+  const b=P.looks.length?baseLook():null,n=(+myAp()[0]?.v||0)+1,ch=b?diffRows(snapRows(b.sel),snapRows(sel)):[];
+  apd.innerHTML=`<header><h2 id="apdT">Aprobar ${n>1?`la versión ${n}`:'tu selección'}</h2><button class="x" type="button" aria-label="Cerrar">${I.x}</button></header>
+  <div class="sum">${b?`<div class="lbl">Propuesta «${esc(b.name)}»${ch.length?` con ${ch.length} ${ch.length===1?'cambio tuyo':'cambios tuyos'}`:''}</div>`:''}<div class="tot"><span class="lbl">Total estimado</span><strong>${eur(totalOf(sel))}</strong></div></div>
+  <form><label>Tu nombre<input type="text" name="n" autocomplete="name" maxlength="80" required value="${esc(apName)}"></label>
+  <label class="chk"><input type="checkbox" required><span>He revisado los acabados, los muebles y el importe orientativo.</span></label>
+  <p class="mut" style="margin-bottom:14px">El estudio la revisará antes de encargar nada. No es un contrato ni un pago, y podrás aprobar otra versión si cambias de idea.</p>
+  <button class="btn pri" style="width:100%">Aprobar</button><p class="msg" role="status"></p></form>`;
+  apd.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,name=f.n.value.trim(),bt=f.querySelector('.btn'),m=f.querySelector('.msg');if(!name){f.n.focus();return}
+    bt.disabled=true;m.textContent='Guardando…';
+    const rec={name,sel:{...sel},total:totalOf(sel),note:note.trim(),text:summaryText(),rows:snapRows(sel),fixed:P.fixed.map(x=>({name:x.name,price:+x.price||0})),base:b?{name:b.name,rows:snapRows(b.sel)}:null};
+    try{
+      if(db){const r=await db.collection('approvals').add(rec);meId=r.uid;AP.push(r)}
+      else{AP=readLocalAp();AP.push({...rec,id:uid(),uid:'me',v:Math.max(0,...AP.map(a=>+a.v||0))+1,at:Date.now(),status:'new',reply:''});try{writeLocalAp()}catch(err){AP.pop();throw err}}
+      apSort();apName=name;renderPanel();panel.scrollTop=0;doneApprove();
+    }catch(err){bt.disabled=false;m.textContent='No se pudo guardar la aprobación. Prueba otra vez o envía el resumen por WhatsApp o email.'}};
+  apd.showModal();
+}
+function doneApprove(){
+  const a=myAp()[0],t=encodeURIComponent(apText(a));
+  apd.innerHTML=`<header><h2 id="apdT">Versión ${+a.v} aprobada</h2><button class="x" type="button" aria-label="Cerrar">${I.x}</button></header><p>${esc(a.name)}, ha quedado registrada el ${esc(fdt(a.at))} por ${eur(a.total)}.</p>
+  ${db?'<p class="mut">El estudio ya la tiene. Su respuesta aparecerá en el paso Presupuesto cuando vuelvas a abrir este enlace en este dispositivo.</p>'
+  :OLIVO?'<p class="mut" style="margin-bottom:16px">En esta demo la aprobación se queda en tu navegador y no se envía a nadie. Mira cómo la vería el estudio y contéstala tú.</p><div class="brow"><button class="btn pri" data-inbox>Ver cómo le llega al estudio</button></div>'
+  :`<p class="mut" style="margin-bottom:16px">Falta un paso: envíasela al estudio para que la reciba.</p><div class="brow"><a class="btn pri" href="https://wa.me/${waNum()}?text=${t}" target="_blank" rel="noopener">Enviar por WhatsApp</a><a class="btn" href="mailto:${encodeURIComponent(mailTo()).replace('%40','@')}?subject=${encodeURIComponent(`${P.title} — selección aprobada (versión ${a.v})`)}&body=${t}">Enviar por email</a></div>`}`;
+}
+apd.addEventListener('click',e=>{if(e.target.closest('[data-inbox]')){apd.close();openInbox(myAp()[0]?.id)}});
+
+/* Bandeja del estudio. En la demo cualquiera puede abrirla; con base de datos, solo quien puede editar. */
+function openInbox(id){if(!OLIVO&&!canEdit)return;inbId=id||inbId;renderInbox();if(!inbox.open)inbox.showModal();inbox.scrollTop=0}
+function renderInbox(){
+  const a=AP.find(x=>x.id===inbId)||AP[0];inbId=a?.id||null;const pend=AP.filter(x=>stOf(x)==='new'&&isLast(x)).length;
+  let h=`<div class="inb"><header><div><h2 id="inbT">Selecciones aprobadas</h2><p>${OLIVO?'Demo: así lo ve el estudio':esc(P.title)} · ${pend?`${pend} pendiente${pend>1?'s':''} de revisar`:'nada pendiente'}</p></div><button class="x" type="button" aria-label="Cerrar">${I.x}</button></header>`;
+  if(!a){inbox.innerHTML=h+'<p class="empty">Todavía no hay ninguna. Cuando un cliente pulse «Aprobar selección» en el paso Presupuesto, aparecerá aquí.</p></div>';return}
+  const prev=AP.find(b=>b.uid===a.uid&&+b.v===+a.v-1),df=diffRows(prev?prev.rows:a.base?.rows,a.rows),st=stOf(a),now=totalOf(a.sel||{}),last=isLast(a);
+  h+=`<div class="cols"><nav aria-label="Aprobaciones">${AP.map(x=>`<button data-ap="${esc(x.id)}" class="${x===a?'on':''}"${x===a?' aria-current="true"':''}><b>${esc(x.name)}<span>${eur(x.total)}</span></b><small>Versión ${+x.v} · ${esc(new Date(+x.at||0).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}))}</small><small>${stTag(x)}</small></button>`).join('')}</nav>
+  <div class="det"><div class="dh"><div><h3>${esc(a.name)} · versión ${+a.v}</h3><p class="mut">Aprobada el ${esc(fdt(a.at))}</p></div><strong>${eur(a.total)}</strong></div>
+  ${last?'':'<p class="wn">Este cliente ha aprobado después una versión más nueva. Trabaja con la última.</p>'}
+  ${Math.abs(now-(+a.total||0))>=1?`<p class="wn">Con los precios actuales del proyecto esta selección suma ${eur(now)}. Compruébalo antes de confirmar.</p>`:''}
+  ${a.note?`<h4>Comentario del cliente</h4><q>${esc(a.note)}</q>`:''}
+  <h4>${prev?`Qué ha cambiado desde la versión ${+prev.v}`:a.base?`Qué ha cambiado sobre la propuesta «${esc(a.base.name)}»`:'Qué ha elegido'}</h4>
+  ${df.length?`<ul class="dif">${df.map(x=>`<li><span>${esc(x.room)} · ${esc(x.zone)}<br><s>${esc(x.from)}</s> → ${esc(x.to)}</span><b>${x.d?signed(x.d):''}</b></li>`).join('')}</ul>`:'<p class="mut">Nada: es igual.</p>'}
+  <h4>Cómo queda</h4><div class="shots" style="margin-top:0">${P.views.filter(v=>v.zones.length&&!v.pano).map(v=>`<figure><img alt="${esc(roomName(v))}" data-shot="${esc(v.id)}">${esc(roomName(v))}</figure>`).join('')}</div>
+  <details><summary>Ver el desglose completo</summary>${(a.rows||[]).map(r=>`<div class="room"><h4 style="margin:0"><span>${esc(r.room)}</span><b>${eur(r.total)}</b></h4><ul>${(r.items||[]).map(i=>`<li><span>${esc(i.zone)}<em>${esc(i.opt)}</em></span><b>${+i.price?(i.extra?'+':'')+eur(i.price):'Incluido'}</b></li>`).join('')}</ul></div>`).join('')}${a.fixed?.length?`<div class="room"><h4 style="margin:0"><span>Partidas fijas</span></h4><ul>${a.fixed.map(f=>`<li><span>${esc(f.name)}</span><b>${eur(f.price)}</b></li>`).join('')}</ul></div>`:''}</details>
+  <div class="rv"><h4>Tu respuesta <span class="stt ${st}">${ST[st]}</span></h4><textarea class="note" id="inbR" maxlength="2000" placeholder="Por ejemplo: confirmado, pedimos el sofá esta semana." aria-label="Respuesta al cliente">${esc(a.reply||'')}</textarea>
+  <div class="brow"><button class="btn pri" data-rv="ok">Confirmar selección</button><button class="btn" data-rv="changes">Pedir cambios</button></div><p class="msg" id="inbM" role="status"></p></div>
+  <div class="brow" style="margin-top:14px"><button class="btn sm" data-apview>Abrir en el visor</button><button class="btn sm" data-apcopy>Copiar resumen</button></div></div></div></div>`;
+  inbox.innerHTML=h;
+  inbox.querySelectorAll('[data-shot]').forEach(async im=>{const v=P.views.find(q=>q.id===im.dataset.shot);try{const p=await prepare(v,a.sel||{}),c=document.createElement('canvas');p.draw(c);const t=document.createElement('canvas');t.width=480;t.height=270;const k=Math.max(480/c.width,270/c.height),w=c.width*k,h2=c.height*k;t.getContext('2d').drawImage(c,(480-w)/2,(270-h2)/2,w,h2);im.src=t.toDataURL('image/jpeg',.82)}catch(e){}});
+}
+inbox.addEventListener('click',async e=>{
+  const q=s2=>e.target.closest(s2),a=AP.find(x=>x.id===inbId);
+  const n=q('[data-ap]');if(n){inbId=n.dataset.ap;renderInbox();inbox.scrollTop=0;return}
+  if(!a)return;
+  if(q('[data-apview]')){sel={...a.sel};if(!editing)saveLocal();inbox.close();compose(true);renderPanel();toast(`Viendo la versión ${+a.v} de ${a.name}`);return}
+  if(q('[data-apcopy]')){try{await navigator.clipboard.writeText(apText(a));$('#inbM').textContent='Resumen copiado.'}catch(err){$('#inbM').textContent='No se pudo copiar.'}return}
+  const rv=q('[data-rv]');if(!rv)return;
+  const status=rv.dataset.rv,reply=$('#inbR').value.trim();
+  if(status==='changes'&&!reply){$('#inbM').textContent='Escribe qué cambios necesitas para que el cliente lo sepa.';$('#inbR').focus();return}
+  inbox.querySelectorAll('[data-rv]').forEach(b=>b.disabled=true);
+  try{
+    if(db)await db.doc('approvals/'+a.id).update({status,reply});
+    a.status=status;a.reply=reply;if(!db)writeLocalAp();
+    const y=inbox.scrollTop;renderInbox();inbox.scrollTop=y;renderPanel();
+    $('#inbM').textContent=(status==='ok'?'Confirmada.':'Cambios pedidos.')+' El cliente verá tu respuesta en el paso Presupuesto.';
+  }catch(err){inbox.querySelectorAll('[data-rv]').forEach(b=>b.disabled=false);$('#inbM').textContent='No se pudo guardar la respuesta. Prueba otra vez.'}
+});
+
 /* ================= panel del cliente ================= */
 function summaryText(){
   const L=[`${P.title} — selección`],b=P.looks.length?baseLook():null;
@@ -977,11 +1131,11 @@ function renderPanel(){
     h+=`<div class="sec" id="rst"${chg?'':' hidden'}><button class="btn sm" data-resetsel>Deshacer mis cambios${b?` y volver a «${esc(b.name)}»`:''}</button></div>`;
   }else if(ctab==='budget'){
     const b=P.looks.length?baseLook():null,tot=totalOf(sel),d=b?tot-totalOf(b.sel):0,same=!b||sameSel(sel,b.sel);
-    h+=`<div class="pin"><small>${esc(P.title)}</small><h2>Tu presupuesto</h2><p>Revisa el detalle y envíaselo al estudio.</p></div>
+    h+=`<div class="pin"><small>${esc(P.title)}</small><h2>Tu presupuesto</h2><p>Revisa el detalle y, si te convence, apruébalo para el estudio.</p></div>${apCard()}
     <div class="sec sum"><ul>${b?`<li><span>Propuesta «${esc(b.name)}»</span><b>${eur(totalOf(b.sel))}</b></li>${same?'':`<li><span>Tus cambios</span><b>${signed(d)}</b></li>`}`:''}</ul><div class="tot"><span class="lbl">Total estimado</span><strong>${eur(tot)}</strong></div><p class="mut">Importes orientativos, pendientes de confirmar por el estudio.</p></div>
     <div class="sec">${budgetRows()}</div>
     <div class="sec sum"><label class="lbl" for="cnote">Comentarios para el estudio</label><textarea class="note" id="cnote" placeholder="Por ejemplo: me gusta el sofá oliva, pero ¿hay algo más claro?">${esc(note)}</textarea>
-    <div class="brow">${db&&meId?'<button class="btn pri" data-send>Enviar al estudio</button>':`<a class="btn pri" data-wa href="${esc(waURL())}" target="_blank" rel="noopener">Enviar por WhatsApp</a><a class="btn" data-mail href="${esc(mailURL())}">Enviar por email</a>`}<button class="btn" data-copy>Copiar resumen</button><button class="btn" data-sheet>${I.dl}Descargar lámina</button></div><p class="msg" id="smsg"></p></div>
+    <div class="brow"><span id="apB" style="display:contents">${apButton()}</span>${db&&meId?'<button class="btn" data-send>Enviar sin aprobar</button>':`<a class="btn" data-wa href="${esc(waURL())}" target="_blank" rel="noopener">Enviar por WhatsApp</a><a class="btn" data-mail href="${esc(mailURL())}">Enviar por email</a>`}<button class="btn" data-copy>Copiar resumen</button><button class="btn" data-sheet>${I.dl}Descargar lámina</button></div><p class="msg" id="smsg"></p></div>
     <div class="sec"><button class="btn" data-ct="opts" style="width:100%">Seguir personalizando</button></div>${warn}`;
   }else{
     h+=`<div class="pin"><small>Diario de obra</small><h2>Avances del proyecto</h2><p>Fotos y novedades que publica el estudio. Pulsa una foto para verla en grande.</p></div><div class="sec">`;
@@ -1029,11 +1183,14 @@ panel.addEventListener('click',async e=>{
   if(e.target.closest('[data-resetsel]')){mine=null;const b=baseLook();applySel(b?.sel||{},b?`Has vuelto a «${b.name}»`:'Selección restablecida');return}
   if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(summaryText());$('#smsg').textContent='Resumen copiado. Pégalo en WhatsApp o en un email al estudio.'}catch(err){$('#smsg').textContent='No se pudo copiar automáticamente.'}return}
   if(e.target.closest('[data-sheet]')){downloadSheet();return}
+  if(e.target.closest('[data-approve]')){openApprove();return}
+  if(e.target.closest('[data-inbox]')){openInbox(myAp()[0]?.id);return}
+  if(e.target.closest('[data-apback]')){const a=myAp()[0];if(a)applySel(a.sel||{},`Has vuelto a la versión ${+a.v}`);return}
   if(e.target.closest('[data-send]')){const m=$('#smsg');m.textContent='Enviando…';
     try{await db.doc('selections/'+meId).set({sel:{...sel},fav:[...fav],note,total:totalOf(sel),text:summaryText(),at:Date.now()});m.textContent='Selección enviada al estudio. Puedes cambiarla y volver a enviarla cuando quieras.';toast('Selección enviada ✓')}
     catch(err){m.textContent='No se pudo enviar (puede que tu enlace sea solo de lectura). Usa «Copiar resumen» y mándalo por WhatsApp.'}}
 });
-panel.addEventListener('input',e=>{if(!editing&&e.target.id==='cnote'){note=e.target.value;saveLocal();refreshSend()}});
+panel.addEventListener('input',e=>{if(!editing&&e.target.id==='cnote'){note=e.target.value;saveLocal();refreshSend();const b=$('#apB');if(b)b.innerHTML=apButton()}});
 panel.addEventListener('keydown',e=>{if(!editing&&(e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('opt')){e.preventDefault();choose(e.target.dataset.z,e.target.dataset.o)}});
 panel.addEventListener('mouseover',e=>{
   if(editing||!canHover)return;
@@ -1123,7 +1280,7 @@ function edUpdates(){
   <div class="ph" style="margin-bottom:10px">${(u.imgs||[]).map((s2,i)=>`<button data-noop aria-label="Foto ${i+1}"><img alt="" data-ph="${esc(s2)}"><span class="rm" data-rmimg="${i}" role="button" aria-label="Quitar foto">${I.x}</span></button>`).join('')}</div>
   <div class="brow"><button class="btn sm" data-up="updimg" data-uid2="${u.id}">${I.plus}Añadir fotos</button><button class="btn sm dan" data-delupd>Eliminar</button></div></div>`).join('')}`;
 }
-function edClients(){return `<div class="sec"><h3>Selecciones de clientes</h3><div id="clist"><p class="mut">${db?'Cargando…':'Disponible en el enlace publicado.'}</p></div></div>`}
+function edClients(){return `<div class="sec"><h3>Selecciones aprobadas<span>${AP.length}</span></h3><p class="mut" style="margin-bottom:10px">Versiones cerradas que el cliente ha dado por buenas, con fecha y precios de ese momento.</p><button class="btn" data-openinbox>Abrir aprobadas</button></div><div class="sec"><h3>Enviadas sin aprobar</h3><div id="clist"><p class="mut">${db?'Cargando…':'Disponible en el enlace publicado.'}</p></div></div>`}
 function pickForm(){
   const v=V();if(!pick)return `<h3>Elemento seleccionado</h3><p class="mut">Ninguno. Pulsa un punto o una zona de la imagen, o crea uno con las herramientas.</p>`;
   if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);if(!p)return '';
@@ -1192,6 +1349,7 @@ panel.addEventListener('click',e=>{
   const sec=q('[data-uid]');
   if(q('[data-delupd]')&&sec){P.updates=P.updates.filter(u=>u.id!==sec.dataset.uid);touch();renderEditor();return}
   const rm=q('[data-rmimg]');if(rm&&sec){e.preventDefault();const u=P.updates.find(x=>x.id===sec.dataset.uid);u.imgs.splice(+rm.dataset.rmimg,1);touch();renderEditor();return}
+  if(q('[data-openinbox]')){openInbox();return}
   const ls=q('[data-loadsel]');if(ls){const d=$('#clist')?._docs?.[ls.dataset.loadsel];if(d){sel={...d.sel};compose(true);toast('Mostrando la selección de ese cliente')}return}
   if(q('[data-del]')&&pick){if(pick.k==='hs')v.hs=v.hs.filter(x=>x.id!==pick.id);else{v.zones=v.zones.filter(x=>x.id!==pick.id);compose(false)}pick=null;touch();renderOv();showPick(false);return}
   const om=q('[data-omv]');if(om&&pick){const z=v.zones.find(x=>x.id===pick.id);const[i,d]=om.dataset.omv.split('|').map(Number);const j=i+d;if(j<1)return;[z.opts[i],z.opts[j]]=[z.opts[j],z.opts[i]];touch();showPick(false);return}
@@ -1343,6 +1501,7 @@ $('#bFull').onclick=async()=>{try{document.fullscreenElement?await document.exit
 $('#bEdit').onclick=()=>setEditing(!editing);
 $('#bSheet').onclick=()=>{document.body.classList.toggle('sheet');$('#coach').hidden=true;refit()};
 document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
   if(!$('#pb').hidden){if(e.key==='Escape')$('#pb').hidden=true;return}
   if(!lb.hidden){if(e.key==='Escape')lb.hidden=true;if(e.key==='ArrowRight')lb.querySelector('.nx')?.click();if(e.key==='ArrowLeft')lb.querySelector('.pv')?.click();return}
   const typing=e.target.closest?.('input,textarea,select');
@@ -1369,11 +1528,13 @@ function renderAll(){$('#pname').textContent=P.title;$('#vname').textContent=V()
 {const m=/^#vista-(\d+)$/.exec(location.hash);if(m&&+m[1]>=1&&+m[1]<=P.views.length)vi=+m[1]-1}
 renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
 (async()=>{
+  if(OLIVO&&location.hash==='#estudio')openInbox();
   if(!window.claude?.use||OLIVO)return;
   [db,assets,user,downloads]=await Promise.all(['db','assets','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
   if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}}
   if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`}
   if(!db){loaded=true;renderPanel();return}
+  await loadAp();const wantInbox=canEdit&&location.hash==='#aprobaciones';
   const tm=setTimeout(()=>toast('Tardando en cargar el proyecto guardado…'),10000);
   db.doc('project/main').onSnapshot(snap=>{
     clearTimeout(tm);
@@ -1382,7 +1543,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
       if(loaded&&JSON.stringify(d)===cur)return;
       const first=!loaded;P=migrate(d);loaded=true;fixSel();
       {const m=/^#vista-(\d+)$/.exec(location.hash);if(first&&m&&+m[1]<=P.views.length)vi=+m[1]-1}
-      resetHist();renderAll();setTimeout(preloadAll,800);
+      resetHist();renderAll();setTimeout(preloadAll,800);if(first&&wantInbox)openInbox();
     }else if(!snap.metadata?.fromCache){loaded=true;renderPanel()}
   },()=>{clearTimeout(tm);loaded=true;toast('No se pudo leer el proyecto guardado')});
 })();
