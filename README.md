@@ -48,6 +48,8 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 
 - `components/panel/`: la misma interfaz con dos orígenes de datos, `store-supabase.ts` y `store-demo.ts`. Las lecturas están en `lib/panel.ts`.
 - `supabase/panel.sql`: cliente y archivado del proyecto, título igual en panel y visor, y qué envíos ha visto el estudio (`selection_reviews`). Hay que ejecutarlo **antes** de desplegar el panel.
+- `supabase/proyecto.sql`: notas internas del proyecto y condición para publicar (al menos una vista). Siempre **después** de `panel.sql`, que vuelve a crear esa condición.
+- `/<estudio>/admin/proyecto/<id>` (`components/project/`): página completa del proyecto. Escribe el mismo JSON que lee el visor (`lib/project.ts`) y detecta en el navegador qué cambia entre el render base y cada variante (`lib/detect-change.ts`).
 - Archivar despublica: el enlace del cliente deja de funcionar. Sin renders no se puede publicar.
 - `admin` y `ajustes` están reservados y no sirven como dirección de proyecto.
 
@@ -63,7 +65,7 @@ npm install
 npm run dev
 ```
 
-Sin variables se usa el proyecto de Supabase por defecto de `lib/env.ts` (URL y clave publicable, públicas por diseño). Base de datos nueva: ejecutar `supabase/schema.sql` y después `supabase/approvals.sql` y `supabase/panel.sql`.
+Sin variables se usa el proyecto de Supabase por defecto de `lib/env.ts` (URL y clave publicable, públicas por diseño). Base de datos nueva: ejecutar `supabase/schema.sql` y después `supabase/approvals.sql`, `supabase/panel.sql` y `supabase/proyecto.sql`.
 
 `npm run build` genera antes el puente (`public/visor-bridge.js`) y el HTML incrustado (`lib/visor-html.generated.ts`), ambos fuera de git.
 

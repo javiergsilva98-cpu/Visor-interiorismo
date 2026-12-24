@@ -77,7 +77,7 @@ body.isPano #world{display:none}
   <canvas id="pano"></canvas><canvas id="panoFade"></canvas><div id="ptint" class="tint"></div><div id="pov"></div>
   <div id="load">Preparando la estancia…</div>
   <div id="top" class="ui">
-    <div id="ttl"><a id="toPanel" hidden>‹ Volver al panel</a><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
+    <div id="ttl"><a id="toPanel" hidden>‹ Volver al proyecto</a><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
     <div id="tools">
       <button class="gb" id="bTour" title="Recorrido automático (T)"></button>
       <button class="gb" id="bPts" title="Mostrar u ocultar puntos (P)"></button>
@@ -247,6 +247,7 @@ body.t-plan #mini .mb{cursor:crosshair;outline:2px solid #7fb0ef}
 .pin small,.lbl{color:var(--mut);font-size:12px;font-weight:600}
 .pin h2{font-family:Newsreader,Georgia,serif;font-weight:400;font-size:30px;line-height:1.1;margin:4px 0}
 .pin p{margin:0;color:var(--mut);font-size:14px}
+.pin h3{font-size:16px;font-weight:600;margin:18px 0 2px}.about{margin:0;white-space:pre-line;overflow-wrap:anywhere}.pin .about{color:inherit;font-size:15px;line-height:1.5}
 .sec{padding:14px 22px 18px;border-top:1px solid var(--line)}
 .sec:first-child{border-top:0}
 .sec h3{font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
@@ -346,7 +347,7 @@ textarea.note{display:block;width:100%;min-height:70px;margin:0 0 12px;border:1p
  #panel{position:fixed;left:0;right:0;bottom:0;max-height:58dvh;z-index:30;border:0;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .32s ease;box-shadow:0 -20px 60px rgba(0,0,0,.35)}
  body.sheet #panel{transform:none}
  body.editing #panel{max-height:66dvh}
- .pin{padding-top:12px}.pin h2{font-size:23px}.pin>p{display:none}
+ .pin{padding-top:12px}.pin h2{font-size:23px}.pin>p:not(.about){display:none}.pin h3{margin:12px 0 0}
  .grab{display:block!important}
 }
 .grab{display:none;margin:8px auto 0;width:44px;height:5px;border-radius:9px;background:var(--line);border:0;padding:0;flex:none}
@@ -599,6 +600,7 @@ let db=null,assets=null,user=null,downloads=null,canEdit=false,meId=null;
 let showPts=true,tour=false,cmp=false,cmpX=.5,cmpWith='orig';
 let s=1,tx=0,ty=0,iw=DW,ih=DH,composeId=0,drawnOnce=false,userZoomed=false;
 try{const L=JSON.parse(localStorage.getItem(LSK)||'{}');sel=L.sel||{};fav=new Set(L.fav||[]);note=L.note||'';lookId=L.look||null;mine=L.mine?.sel?L.mine:null;if(['opts','budget'].includes(L.step))ctab=L.step}catch(e){}
+const startTab=ctab; // paso en el que se quedó; mientras carga el proyecto aún no se sabe si tiene propuestas
 const saveLocal=()=>{try{localStorage.setItem(LSK,JSON.stringify({sel,fav:[...fav],note,look:lookId,mine,step:ctab==='updates'?undefined:ctab}))}catch(e){}};
 const V=()=>P.views[vi]||P.views[0];
 const SMALL=Math.min(screen.width,screen.height)*Math.min(devicePixelRatio||1,2)<=1500||!!navigator.connection?.saveData;
@@ -640,7 +642,9 @@ function items(sm){
 const fixedTotal=()=>P.fixed.reduce((t,f)=>t+(+f.price||0),0);
 const totalOf=sm=>items(sm).reduce((t,i)=>t+i.price,0)+fixedTotal();
 const roomName=v=>v.short||v.name;
-function rooms(sm){const m=new Map();for(const i of items(sm)){if(!m.has(i.v))m.set(i.v,[]);m.get(i.v).push(i)}return[...m].map(([v,list])=>({v,list:list.sort((a,b)=>(b.z.full?1:0)-(a.z.full?1:0)),total:list.reduce((t,i)=>t+i.price,0)}))}
+/* Las vistas de una misma estancia (P.rooms, página del proyecto) van juntas en el presupuesto. */
+const roomOf=v=>(P.rooms||[]).find(r=>r.id===v.room);
+function rooms(sm){const m=new Map();for(const i of items(sm)){const r=roomOf(i.v),k=r?r.id:i.v;if(!m.has(k))m.set(k,{name:r?.name||roomName(i.v),list:[]});m.get(k).list.push(i)}return[...m.values()].map(({name,list})=>({name,list:list.sort((a,b)=>(b.z.full?1:0)-(a.z.full?1:0)),total:list.reduce((t,i)=>t+i.price,0)}))}
 const signed=n=>(n>0?'+':n<0?'−':'')+eur(Math.abs(n));
 /* Selección que resulta de elegir una opción: arrastra las zonas gemelas y, si es un estilo completo, limpia los elementos sueltos. */
 function nextSel(zid,oid){
@@ -875,6 +879,7 @@ function drawLb(){const it=lbList[lbI];if(!it)return;
   lb.innerHTML=`<header><span>${lbI+1} / ${lbList.length}</span><button class="gb x" aria-label="Cerrar">${I.x}</button></header><figure><img alt="${esc(it.cap)}" src="${esc(srcURL(it.src))}"></figure>${lbList.length>1?`<button class="nv pv" aria-label="Anterior">${I.left}</button><button class="nv nx" aria-label="Siguiente">${I.right}</button>`:''}<footer>${esc(it.cap)}</footer>`}
 lb.addEventListener('click',e=>{if(e.target.closest('.x')||e.target===lb||e.target.tagName==='FIGURE'){lb.hidden=true;return}if(e.target.closest('.pv')){lbI=(lbI-1+lbList.length)%lbList.length;drawLb()}if(e.target.closest('.nx')){lbI=(lbI+1)%lbList.length;drawLb()}});
 function coach(){
+  if(window.__VISOR__&&!loaded){setTimeout(coach,400);return} // sin los datos no se sabe cuántos pasos hay
   let seen=false;try{seen=localStorage.getItem('iv-coach')==='1'}catch(e){}
   if(seen||editing)return;const c=$('#coach');
   c.innerHTML=`<b>Diseña tu casa en ${steps().length} pasos</b><ul>${P.looks.length?'<li><b>Propuestas:</b> elige la que más te guste, cada una con su importe.</li>':''}<li><b>Personalizar:</b> cambia muebles y acabados en cada estancia.</li><li><b>Presupuesto:</b> revisa el detalle y envíaselo al estudio.</li></ul><button class="btn pri sm" data-ok>${P.looks.length?'Ver propuestas':'Empezar'}</button>`;
@@ -976,7 +981,7 @@ const fdt=t=>new Date(+t||0).toLocaleString('es-ES',{day:'numeric',month:'long',
 const ST={new:'Pendiente de revisar',ok:'Confirmada',changes:'Cambios pedidos'};
 const stOf=a=>ST[a.status]?a.status:'new';
 const stTag=a=>isLast(a)||stOf(a)!=='new'?`<span class="stt ${stOf(a)}">${ST[stOf(a)]}</span>`:'<span class="stt old">Sustituida</span>';
-const snapRows=sm=>rooms(sm).map(r=>({room:roomName(r.v),total:r.total,items:r.list.map(({z,o,price,extra})=>({z:z.id,zone:z.name,opt:o.name,price,extra:!!extra}))}));
+const snapRows=sm=>rooms(sm).map(r=>({room:r.name,total:r.total,items:r.list.map(({z,o,price,extra})=>({z:z.id,zone:z.name,opt:o.name,price,extra:!!extra}))}));
 /* Diferencias entre dos copias. Un elemento que falta es el que trae de serie el estilo de la estancia. */
 function diffRows(a,b){
   const m=rs=>new Map((rs||[]).flatMap(r=>(r.items||[]).map(i=>[i.z,{...i,room:r.room}]))),A=m(a),B=m(b),out=[];
@@ -1064,7 +1069,7 @@ inbox.addEventListener('click',async e=>{
 function summaryText(){
   const L=[`${P.title} — selección`],b=P.looks.length?baseLook():null;
   if(b)L.push(`Propuesta de partida: ${b.name}${sameSel(sel,b.sel)?'':' (con cambios)'}`);
-  for(const r of rooms(sel))for(const{z,o,price,extra}of r.list)L.push(`• ${roomName(r.v)} · ${z.name}: ${o.name}${price?` (${extra?'+':''}${eur(price)})`:''}${fav.has(o.id)?' ♥':''}`);
+  for(const r of rooms(sel))for(const{z,o,price,extra}of r.list)L.push(`• ${r.name} · ${z.name}: ${o.name}${price?` (${extra?'+':''}${eur(price)})`:''}${fav.has(o.id)?' ♥':''}`);
   for(const f of P.fixed)L.push(`• Partida fija · ${f.name}: ${eur(f.price)}`);
   L.push(`Total estimado: ${eur(totalOf(sel))}`);if(note.trim())L.push(`Comentarios: ${note.trim()}`);return L.join('\n');
 }
@@ -1076,11 +1081,11 @@ function mailURL(){return `mailto:${encodeURIComponent(mailTo()).replace('%40','
 function refreshSend(){const w=panel.querySelector('[data-wa]');if(w)w.href=waURL();const ml=panel.querySelector('[data-mail]');if(ml)ml.href=mailURL()}
 /* Desglose por estancias: compacto en las propuestas, detallado en el presupuesto. */
 function roomRows(sm){
-  return rooms(sm).map(r=>`<li><span>${esc(roomName(r.v))}</span><b>${r.total?eur(r.total):'Incluido'}</b></li>`).join('')+(P.fixed.length?`<li><span>Partidas fijas</span><b>${eur(fixedTotal())}</b></li>`:'');
+  return rooms(sm).map(r=>`<li><span>${esc(r.name)}</span><b>${r.total?eur(r.total):'Incluido'}</b></li>`).join('')+(P.fixed.length?`<li><span>Partidas fijas</span><b>${eur(fixedTotal())}</b></li>`:'');
 }
 function budgetRows(){
   const b=baseLook()?.sel||{};
-  return rooms(sel).map(r=>`<div class="room"><h4><span>${esc(roomName(r.v))}</span><b>${r.total?eur(r.total):'Incluido'}</b></h4><ul>${r.list.map(({z,o,price,extra})=>{const ch=twins(z).some(([,t])=>optIn(t,sel)!==optIn(t,b));return `<li><span>${esc(z.name)}<em>${esc(o.name)}${fav.has(o.id)?' ♥':''}${ch?'<i>Tu cambio</i>':''}</em></span><b>${price?(extra?'+':'')+eur(price):extra?'Sin coste extra':'Incluido'}</b></li>`}).join('')}</ul></div>`).join('')+
+  return rooms(sel).map(r=>`<div class="room"><h4><span>${esc(r.name)}</span><b>${r.total?eur(r.total):'Incluido'}</b></h4><ul>${r.list.map(({z,o,price,extra})=>{const ch=twins(z).some(([,t])=>optIn(t,sel)!==optIn(t,b));return `<li><span>${esc(z.name)}<em>${esc(o.name)}${fav.has(o.id)?' ♥':''}${ch?'<i>Tu cambio</i>':''}</em></span><b>${price?(extra?'+':'')+eur(price):extra?'Sin coste extra':'Incluido'}</b></li>`}).join('')}</ul></div>`).join('')+
   (P.fixed.length?`<div class="room"><h4><span>Partidas fijas</span><b>${eur(fixedTotal())}</b></h4><ul>${P.fixed.map(f=>`<li><span>${esc(f.name)}</span><b>${eur(f.price)}</b></li>`).join('')}</ul></div>`:'');
 }
 /* El proceso del cliente: propuestas → personalizar → presupuesto. Avances va aparte. */
@@ -1116,9 +1121,10 @@ function renderPanel(){
   if(editing){renderEditor();return}
   const v=V(),st=panel.scrollTop;
   let h=`<button class="grab" aria-label="Cerrar panel" data-close></button>${clientTabs()}`;
+  const about=P.desc?`<p class="about">${esc(P.desc)}</p>`:'';
   const warn=P.note?`<p class="demo warn">${P.note}</p>`:P.demo?'<p class="demo warn"><b>Versión de prueba · proyecto de demostración.</b> Las dos sillas del comedor son renders reales. Los colores del sofá y del mueble TV son simulaciones y todos los precios son orientativos: no son una oferta.</p>':'';
   if(ctab==='looks'){
-    h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small><h2>Elige tu punto de partida</h2><p>Pulsa una propuesta para verla en la imagen. Después podrás cambiar lo que quieras.</p></div>${warn}<div class="sec">`;
+    h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small>${P.desc?`<h2>${esc(P.title)}</h2>${about}<h3>Elige tu punto de partida</h3>`:'<h2>Elige tu punto de partida</h2>'}<p>Pulsa una propuesta para verla en la imagen. Después podrás cambiar lo que quieras.</p></div>${warn}<div class="sec">`;
     const ml=matchLook(),list=mineLive()?[{id:'mine',name:'Tu versión',desc:`Tus cambios sobre «${P.looks.find(l=>l.id===mine.look)?.name||P.looks[0].name}».`,sel:mine.sel},...P.looks]:P.looks;
     for(const l of list){const on=l.id==='mine'?!ml&&sameSel(sel,l.sel):ml?.id===l.id;
       h+=`<article class="look${on?' on':''}"><button class="lk" data-apply="${l.id}" aria-pressed="${on}"><img alt="" data-lk="${l.id}"><span class="ck">${I.check}</span><span class="lh2"><b>${esc(l.name)}</b><strong>${eur(totalOf(l.sel))}</strong></span>${l.desc?`<span class="ld">${esc(l.desc)}</span>`:''}</button><details><summary>Ver desglose</summary><ul>${roomRows(l.sel)}</ul></details>${on||l.id==='mine'?'':`<button class="cmpl" data-cmpl="${l.id}">Comparar</button>`}</article>`}
@@ -1126,7 +1132,7 @@ function renderPanel(){
   }else if(ctab==='opts'){
     const b=P.looks.length?baseLook():null,styled=styleOf(v,sel),chg=b?!sameSel(sel,b.sel):allZones().some(([,z])=>optIn(z,sel)!==z.opts[0]);
     h+=`<div class="chips" role="group" aria-label="Estancias">${roomChips()}</div><div class="pin"><small id="mlTxt">${b?`Partiendo de «${esc(b.name)}»`:esc(P.studio||'')}</small><h2>${esc(v.name)}</h2><p>${canHover?'Pasa el ratón por una opción para verla en la imagen y pulsa para elegirla.':'Pulsa una opción y la verás en la imagen al momento.'}</p></div>`;
-    if(!P.looks.length)h+=warn;
+    if(!P.looks.length)h+=(about?`<div class="sec">${about}</div>`:'')+warn;
     {const cm=curMom(v);if(cm&&v.zones.length)h+=`<p class="demo">Estás viendo el momento «${esc(cm.name)}». Al elegir una opción vuelves a la luz de día. <button class="btn sm" data-day>Volver a día</button></p>`}
     if(!v.zones.length)h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Elige una estancia arriba para ver sus opciones.</p></div>';
     for(const z of [...v.zones].sort((a,b)=>(b.full?1:0)-(a.full?1:0))){const c=optIn(z,sel);
@@ -1237,7 +1243,7 @@ async function save(){
   if(!loaded){saveT=setTimeout(save,1000);return}
   if(saving){saveT=setTimeout(save,600);return}
   saving=true;setSave('Guardando…');
-  try{await db.doc('project/main').set(JSON.parse(JSON.stringify(P)));dirty=false;setSave('Guardado ✓')}catch(e){setSave('Error al guardar, reintentando…');saveT=setTimeout(save,4000)}
+  try{await db.doc('project/main').set(JSON.parse(JSON.stringify(P)));dirty=false;setSave('Guardado ✓')}catch(e){if(e?.code==='conflict'){setSave('Sin guardar: ha cambiado en otra pestaña. Recarga la página');return}setSave('Error al guardar, reintentando…');saveT=setTimeout(save,4000)}
   saving=false;
 }
 const TOOLS=[['move','Mover',I.move],['info','Info',I.plus],['go','Enlace',I.arrow],['rect','Rectángulo',I.box],['lasso','Lazo',I.lasso],['plan','Plano',I.map]];
@@ -1536,7 +1542,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
   if(!window.claude?.use||OLIVO)return;
   [db,assets,user,downloads]=await Promise.all(['db','assets','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
   if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}}
-  if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`;if(window.__VISOR__){const a=$('#toPanel');a.href=`/${window.__VISOR__.studioSlug}/admin`;a.hidden=false}}
+  if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`;if(window.__VISOR__){const a=$('#toPanel');a.href=`/${window.__VISOR__.studioSlug}/admin/proyecto/${window.__VISOR__.projectId}`;a.hidden=false}}
   if(!db){loaded=true;renderPanel();return}
   await loadAp();const wantInbox=canEdit&&!!apHash;
   const tm=setTimeout(()=>toast('Tardando en cargar el proyecto guardado…'),10000);
@@ -1545,7 +1551,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
     if(snap.exists){if(editing&&(dirty||saving)){loaded=true;return}
       const d=structuredClone(snap.data());if(!d?.views?.length){loaded=true;return}
       if(loaded&&JSON.stringify(d)===cur)return;
-      const first=!loaded;P=migrate(d);loaded=true;fixSel();
+      const first=!loaded;P=migrate(d);loaded=true;fixSel();if(first)ctab=startTab;
       {const m=/^#vista-(\d+)$/.exec(location.hash);if(first&&m&&+m[1]<=P.views.length)vi=+m[1]-1}
       resetHist();renderAll();setTimeout(preloadAll,800);if(first&&wantInbox)openInbox(apHash[1]);
     }else if(!snap.metadata?.fromCache){const first=!loaded;loaded=true;renderPanel();if(first&&wantInbox)openInbox(apHash[1])}
