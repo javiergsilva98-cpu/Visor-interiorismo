@@ -29,11 +29,9 @@ export type ProjectPatch = Partial<Pick<Project, 'title' | 'client' | 'slug' | '
 export interface PanelStore {
   demo: boolean;
   load(): Promise<PanelData>;
-  createProject(p: { title: string; client: string; slug: string }): Promise<Project>;
   updateProject(id: string, patch: ProjectPatch): Promise<void>;
   addClient(projectId: string, email: string): Promise<void>;
   removeClient(projectId: string, email: string): Promise<void>;
-  addRenders(p: Project, files: File[], onStep: (done: number) => void): Promise<void>;
   removeProject(p: Project): Promise<void>;
   detail(r: Response): Promise<Detail>;
   answer(r: Response, status: Status, reply: string): Promise<void>;
@@ -44,6 +42,7 @@ export interface PanelStore {
 export class PanelError extends Error {}
 
 export const projectPath = (studioSlug: string, projectSlug: string) => `/${studioSlug}/${projectSlug}`;
+export const editPath = (studioSlug: string, projectId: string) => `/${studioSlug}/admin/proyecto/${projectId}`;
 /** Enlace que se manda al cliente. Único sitio donde se construye. */
 export const publicUrl = (origin: string, studioSlug: string, projectSlug: string) => origin + projectPath(studioSlug, projectSlug);
 

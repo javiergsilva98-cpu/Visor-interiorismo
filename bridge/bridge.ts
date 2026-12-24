@@ -21,6 +21,12 @@ if (C) {
     if (error) throw error;
     return (data as Row[] | null)?.[0] ?? null;
   };
+  // Versión que se está editando: si el proyecto se guarda desde otra pestaña (la página del proyecto), no se pisa ese trabajo.
+  // Se pide antes que los datos; así, si cambia entre medias, se detecta. Solo la recibe el estudio (RLS).
+  let rev: string | null = null;
+  const revReady = sb.auth.getSession().then(async ({ data }) => {
+    if (data.session && !data.session.user.is_anonymous) rev = (await sb.from('projects').select('updated_at').eq('id', C.projectId).maybeSingle()).data?.updated_at ?? null;
+  }).catch(() => {});
   let first: Promise<Row | null> | null = fetchProject();
   const projectOnce = () => { const p = first ?? fetchProject(); first = null; return p; };
   const canEditP = first.then((r) => !!r?.can_edit).catch(() => false);
@@ -59,9 +65,12 @@ if (C) {
       if (path === 'project/main') {
         return {
           async set(obj: unknown) {
-            const { data, error } = await sb.from('projects').update({ data: obj }).eq('id', C.projectId).select('id');
+            await revReady;
+            const q = sb.from('projects').update({ data: obj }).eq('id', C.projectId);
+            const { data, error } = await (rev ? q.eq('updated_at', rev) : q).select('updated_at');
             if (error) throw error;
-            if (!data?.length) throw new Error('Sin permiso para guardar este proyecto');
+            if (!data?.length) throw Object.assign(new Error('No se ha guardado el proyecto'), { code: rev ? 'conflict' : 'denied' });
+            rev = data[0].updated_at;
           },
           onSnapshot(cb: (s: ReturnType<typeof snap>) => void, onErr?: (e: unknown) => void) {
             projectOnce().then((r) => cb(snap(r?.data ?? null))).catch((e) => onErr?.(e));

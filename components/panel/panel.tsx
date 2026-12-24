@@ -1,12 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import type { PublicCfg } from '@/lib/supabase/browser';
-import { isPending, PanelError, projectPath, publicUrl, type PanelData, type PanelStore, type Project, type Response } from '@/lib/panel';
+import { editPath, isPending, PanelError, projectPath, publicUrl, type PanelData, type PanelStore, type Project, type Response } from '@/lib/panel';
 import { supabaseStore } from './store-supabase';
 import { demoStore } from './store-demo';
 import { ago } from './format';
 import Brand from '@/components/ui/brand';
-import ProjectForm from './project-form';
 import { AccessDialog } from './access';
 import ResponseCard from './response-card';
 
@@ -21,7 +21,6 @@ export default function Panel({ cfg, studio, email, hasPassword = true, initial 
   const [tab, setTab] = useState<Tab>('proyectos');
   const [wantArchived, setArchived] = useState(false);
   const [filter, setFilter] = useState<{ all: boolean; project: string }>({ all: false, project: '' });
-  const [form, setForm] = useState<Project | 'new' | null>(null);
   const [accessId, setAccessId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -36,11 +35,11 @@ export default function Panel({ cfg, studio, email, hasPassword = true, initial 
     const read = () => setTab(location.hash === '#respuestas' ? 'respuestas' : 'proyectos');
     const back = () => { if (document.visibilityState === 'visible') void reload(); };
     read();
-    if (!initial) void reload();
+    void reload(); // también con datos del servidor: al volver con «atrás» el navegador enseña los de antes
     addEventListener('hashchange', read);
     document.addEventListener('visibilitychange', back); // al volver a la pestaña, entra lo que hayan enviado los clientes
     return () => { removeEventListener('hashchange', read); document.removeEventListener('visibilitychange', back); };
-  }, [initial, reload]);
+  }, [reload]);
 
   /** Ejecuta una acción, refresca y avisa. Devuelve si ha ido bien. */
   const run = useCallback(async (action: () => Promise<void>, ok?: string) => {
@@ -93,12 +92,12 @@ export default function Panel({ cfg, studio, email, hasPassword = true, initial 
                 <button aria-pressed={archived} onClick={() => setArchived(true)}>Archivados ({old.length})</button>
               </div>
             ) : <span className="mut">{plural(active.length, 'proyecto', 'proyectos')}</span>}
-            <button className="pri" onClick={() => setForm('new')}>Nuevo proyecto</button>
+            <Link className="btn pri" href={editPath(studio.slug, 'nuevo')}>Nuevo proyecto</Link>
           </div>
           {shown.length === 0 && <div className="card empty">{archived ? 'No hay proyectos archivados.' : 'Aún no tienes proyectos. Crea el primero con los renders que ya tengas.'}</div>}
           <div className="grid">
             {shown.map((p) => <ProjectCard key={p.id} p={p} demo={store.demo} studio={studio.slug} responses={byProject.get(p.id) ?? []}
-              onEdit={() => setForm(p)} onAccess={() => setAccessId(p.id)} onResponses={(all) => goResponses(p.id, all)}
+              onAccess={() => setAccessId(p.id)} onResponses={(all) => goResponses(p.id, all)}
               onPatch={(patch, ok) => run(() => store.updateProject(p.id, patch), ok)}
               onDelete={() => {
                 if (confirm(`¿Borrar «${p.title}», sus renders y las respuestas de sus clientes? No se puede deshacer.`)) void run(() => store.removeProject(p), 'Proyecto borrado.');
@@ -126,21 +125,19 @@ export default function Panel({ cfg, studio, email, hasPassword = true, initial 
 
       {accessProject && <AccessDialog key={accessProject.id} store={store} p={accessProject} studio={studio} url={publicUrl(location.origin, studio.slug, accessProject.slug)}
         onChange={reload} onClose={() => setAccessId(null)} />}
-      {form && <ProjectForm store={store} studio={studio} project={form === 'new' ? null : form}
-        onClose={() => setForm(null)} onDone={async (text, err) => { setForm(null); await reload(); setMsg({ text, err }); }} />}
     </main>
   );
 }
 
-function ProjectCard({ p, demo, studio, responses, onEdit, onAccess, onResponses, onPatch, onDelete }: {
+function ProjectCard({ p, demo, studio, responses, onAccess, onResponses, onPatch, onDelete }: {
   p: Project; demo: boolean; studio: string; responses: Response[];
-  onEdit(): void; onAccess(): void; onResponses(all: boolean): void; onPatch(patch: Partial<Project>, ok: string): void; onDelete(): void;
+  onAccess(): void; onResponses(all: boolean): void; onPatch(patch: Partial<Project>, ok: string): void; onDelete(): void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const pending = responses.filter(isPending).length;
   const last = responses.find((r) => r.kind === 'approval' && r.last);
   const state = p.archived ? 'Archivado' : !p.thumb ? 'Sin renders' : p.published ? 'Publicado' : 'Borrador';
-  const href = projectPath(studio, p.slug);
+  const href = projectPath(studio, p.slug), edit = editPath(studio, p.id);
   const openable = !!p.thumb && (!demo || p.slug === 'demo1');
   const act = (f: () => void) => () => { if (menu.current) menu.current.open = false; f(); };
 
@@ -158,16 +155,16 @@ function ProjectCard({ p, demo, studio, responses, onEdit, onAccess, onResponses
         {pending > 0 && <button className="alert wide" onClick={() => onResponses(false)}>{plural(pending, 'respuesta', 'respuestas')} por revisar</button>}
         <div className="row acts">
           {p.archived ? <button onClick={() => onPatch({ archived: false }, `«${p.title}» vuelve a estar activo, como borrador.`)}>Recuperar</button>
-            : !p.thumb ? <button className="pri" onClick={onEdit}>Añadir renders</button>
+            : !p.thumb ? <Link className="btn pri" href={`${edit}#renders`}>Añadir renders</Link>
             : <>
-              {openable ? <a className="btn pri" href={href}>Abrir</a> : <button className="pri" disabled title="En la demo solo se abre la Vivienda Olivo">Abrir</button>}
+              <Link className="btn pri" href={edit}>Editar</Link>
               {p.published ? <button onClick={onAccess}>Dar acceso</button> : <button onClick={() => onPatch({ published: true }, `«${p.title}» publicado. Pulsa «Dar acceso» para enviárselo a tu cliente.`)}>Publicar</button>}
             </>}
           <details className="menu" ref={menu} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
             onKeyDown={(e) => { if (e.key === 'Escape' && menu.current) menu.current.open = false; }}>
             <summary aria-label={`Más acciones de ${p.title}`}>⋯</summary>
             <div>
-              <button onClick={act(onEdit)}>Editar datos</button>
+              {openable && <a href={href}>Abrir en el visor</a>}
               {responses.length > 0 && <button onClick={act(() => onResponses(true))}>Ver respuestas ({responses.length})</button>}
               {!p.published && !p.archived && p.thumb && <button onClick={act(onAccess)}>Dar acceso</button>}
               {p.published && <button onClick={act(() => onPatch({ published: false }, `«${p.title}» ya no se ve con el enlace.`))}>Despublicar</button>}
