@@ -33,7 +33,7 @@ export function supabaseStore(cfg: PublicCfg, studio: { id: string; slug: string
       const { data, error } = await sb.from('projects')
         .insert({ studio_id: studio.id, title, slug, client_name: client || null }).select('id,updated_at').single();
       if (error) throw slugError(error);
-      return { id: data.id, slug, title, client, published: false, archived: false, updatedAt: data.updated_at, thumb: null };
+      return { id: data.id, slug, title, client, published: false, archived: false, updatedAt: data.updated_at, thumb: null, access: 'link', clients: [] };
     },
 
     async updateProject(id, patch: ProjectPatch) {
@@ -42,11 +42,19 @@ export function supabaseStore(cfg: PublicCfg, studio: { id: string; slug: string
       if (patch.client !== undefined) row.client_name = patch.client || null;
       if (patch.slug !== undefined) row.slug = patch.slug;
       if (patch.published !== undefined) row.published = patch.published;
+      if (patch.access !== undefined) row.access = patch.access;
       if (patch.archived !== undefined) { row.archived_at = patch.archived ? new Date().toISOString() : null; if (patch.archived) row.published = false; }
       const r = await sb.from('projects').update(row).eq('id', id).select('id');
       if (r.error) throw slugError(r.error);
       must(r);
     },
+
+    async addClient(projectId, email) {
+      const { error } = await sb.from('project_clients').insert({ project_id: projectId, email });
+      if (error) throw error.code === '23505' ? new PanelError('Ese correo ya tiene acceso.') : error.code === '23514' ? new PanelError('Ese correo no parece válido.') : error;
+    },
+
+    async removeClient(projectId, email) { must(await sb.from('project_clients').delete().eq('project_id', projectId).eq('email', email).select('email')); },
 
     async addRenders(p: Project, files, onStep) {
       for (const f of files) {

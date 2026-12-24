@@ -26,7 +26,7 @@ if (C) {
   const canEditP = first.then((r) => !!r?.can_edit).catch(() => false);
 
   const currentUserId = async () => (await sb.auth.getSession()).data.session?.user.id ?? null;
-  // Los clientes no tienen cuenta: al enviar su selección se crea una sesión anónima de Supabase.
+  // Quien entra solo con el enlace no tiene cuenta: al enviar su selección se crea una sesión anónima de Supabase.
   const ensureUserId = async () => {
     const id = await currentUserId();
     if (id) return id;
@@ -128,7 +128,8 @@ if (C) {
   const user = {
     canEdit: () => canEditP,
     id: async () => (await currentUserId()) ?? 'me',
-    profiles: async () => ({}), // los clientes son anónimos: el visor muestra «Cliente»
+    hasAccount: async () => { const u = (await sb.auth.getSession()).data.session?.user; return !!u && !u.is_anonymous; },
+    profiles: async () => ({}), // el visor muestra «Cliente»; el correo de los invitados se ve en el panel
   };
 
   const downloads = {

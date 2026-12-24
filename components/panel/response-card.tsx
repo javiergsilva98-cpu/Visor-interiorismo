@@ -14,7 +14,7 @@ export default function ResponseCard({ r, project, store, open, onToggle, run }:
   return (
     <article className="card resp">
       <button className="rhead" aria-expanded={open} onClick={() => { onToggle(); if (sent && !r.seen && !open) void run(() => store.markSeen(r)); }}>
-        <span className="rwho"><b>{r.name}</b><span className="mut small">{project?.title} · {sent ? 'enviada sin aprobar' : `versión ${r.version}`}</span><span className="mut small">{when(r.at)}</span></span>
+        <span className="rwho"><b>{r.name}</b>{r.email && r.email !== r.name && <span className="mut small">{r.email}</span>}<span className="mut small">{project?.title} · {sent ? 'enviada sin aprobar' : `versión ${r.version}`}</span><span className="mut small">{when(r.at)}</span></span>
         <span className="rsum"><b>{eur(r.total)}</b><span className={`tag ${cls}`}>{tag}</span></span>
       </button>
       {open && (sent ? <Sent r={r} store={store} run={run} /> : <Approval r={r} store={store} run={run} canView={!!project} />)}

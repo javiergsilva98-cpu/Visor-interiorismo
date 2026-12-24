@@ -41,6 +41,8 @@ revoke all on function public.approvals_before_update() from public, anon, authe
 
 drop trigger if exists approvals_insert on public.approvals;
 create trigger approvals_insert before insert on public.approvals for each row execute function public.approvals_before_insert();
+drop trigger if exists approvals_choice on public.approvals; -- solo se aprueba lo que el estudio deja disponible
+create trigger approvals_choice before insert on public.approvals for each row execute function public.check_client_choice();
 drop trigger if exists approvals_update on public.approvals;
 create trigger approvals_update before update on public.approvals for each row execute function public.approvals_before_update();
 
@@ -51,7 +53,7 @@ create policy approvals_select on public.approvals for select to authenticated
   using (user_id = (select auth.uid()) or public.is_project_member(project_id));
 drop policy if exists approvals_insert on public.approvals;
 create policy approvals_insert on public.approvals for insert to authenticated
-  with check (user_id = (select auth.uid()) and (public.is_project_published(project_id) or public.is_project_member(project_id)));
+  with check (user_id = (select auth.uid()) and public.can_view_project(project_id));
 drop policy if exists approvals_update on public.approvals;
 create policy approvals_update on public.approvals for update to authenticated
   using (public.is_project_member(project_id)) with check (public.is_project_member(project_id));
@@ -63,3 +65,5 @@ revoke all on public.approvals from anon, authenticated;
 grant select, delete on public.approvals to authenticated;
 grant insert (project_id, user_id, name, data, total) on public.approvals to authenticated;
 grant update (status, reply) on public.approvals to authenticated;
+
+drop function if exists public.is_project_published(uuid); -- sustituida por can_view_project()

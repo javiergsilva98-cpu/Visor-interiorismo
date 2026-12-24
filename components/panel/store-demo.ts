@@ -20,9 +20,9 @@ const cocina = [room('Cocina', [['Frentes', 'Azul petróleo', 4200], ['Encimera'
 
 export function demoStore(): PanelStore {
   let projects: Project[] = [
-    { id: 'olivo', slug: 'demo1', title: 'Vivienda Olivo · 95 m²', client: 'Clientes de la demo', published: true, archived: false, updatedAt: ago(5), thumb: '/r/olivo/base_salon.jpg' },
-    { id: 'cocina', slug: 'cocina-petroleo', title: 'Cocina Petróleo', client: 'Familia Robles (ficticia)', published: true, archived: false, updatedAt: ago(49), thumb: '/r/olivo/cocina-frentes-azul-petroleo.jpg' },
-    { id: 'suite', slug: 'suite-japandi', title: 'Suite Japandi', client: '', published: false, archived: false, updatedAt: ago(98), thumb: '/r/olivo/dormitorio-look-japandi.jpg' },
+    { id: 'olivo', slug: 'demo1', title: 'Vivienda Olivo · 95 m²', client: 'Clientes de la demo', published: true, archived: false, updatedAt: ago(5), thumb: '/r/olivo/base_salon.jpg', access: 'link', clients: [] },
+    { id: 'cocina', slug: 'cocina-petroleo', title: 'Cocina Petróleo', client: 'Familia Robles (ficticia)', published: true, archived: false, updatedAt: ago(49), thumb: '/r/olivo/cocina-frentes-azul-petroleo.jpg', access: 'invite', clients: [{ email: 'robles@example.com', seenAt: ago(50) }, { email: 'lucia@example.com', seenAt: null }] },
+    { id: 'suite', slug: 'suite-japandi', title: 'Suite Japandi', client: '', published: false, archived: false, updatedAt: ago(98), thumb: '/r/olivo/dormitorio-look-japandi.jpg', access: 'link', clients: [] },
   ];
   const details: Record<string, LocalAp> = {
     m1: { rows: martaV1, fixed, base: { name: 'Natural', rows: baseSalon } },
@@ -52,7 +52,7 @@ export function demoStore(): PanelStore {
     },
     async createProject({ title, client, slug }) {
       if (projects.some((p) => p.slug === slug)) throw new PanelError('Ya tienes un proyecto con esa dirección. Prueba otra.');
-      const p: Project = { id: crypto.randomUUID(), slug, title, client, published: false, archived: false, updatedAt: new Date().toISOString(), thumb: null };
+      const p: Project = { id: crypto.randomUUID(), slug, title, client, published: false, archived: false, updatedAt: new Date().toISOString(), thumb: null, access: 'link', clients: [] };
       projects = [p, ...projects];
       return p;
     },
@@ -60,6 +60,12 @@ export function demoStore(): PanelStore {
       if (patch.slug && projects.some((p) => p.id !== id && p.slug === patch.slug)) throw new PanelError('Ya tienes un proyecto con esa dirección. Prueba otra.');
       edit(id, patch.archived ? { ...patch, published: false } : patch);
     },
+    async addClient(id, email) {
+      const p = projects.find((x) => x.id === id)!;
+      if (p.clients.some((c) => c.email === email)) throw new PanelError('Ese correo ya tiene acceso.');
+      edit(id, { clients: [...p.clients, { email, seenAt: null }] });
+    },
+    async removeClient(id, email) { edit(id, { clients: projects.find((x) => x.id === id)!.clients.filter((c) => c.email !== email) }); },
     async addRenders(p, files, onStep) { edit(p.id, { thumb: URL.createObjectURL(files[0]) }); onStep(files.length); },
     async removeProject(p) { projects = projects.filter((x) => x.id !== p.id); samples = samples.filter((r) => r.projectId !== p.id); },
     async detail(r) {

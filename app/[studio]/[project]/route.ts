@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { visorResponse } from '@/lib/visor-response';
 import { serverSupabase } from '@/lib/supabase/server';
 import { supabaseConfig } from '@/lib/env';
@@ -25,8 +26,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ studio:
 
   const { data, error } = await sb.rpc('get_project', { studio_slug: studio, project_slug: project });
   if (error) return page('Error temporal', 'No se pudo cargar el proyecto. Prueba de nuevo en unos minutos.', 503);
-  const row = (data as { id: string; studio_id: string }[] | null)?.[0];
-  if (!row) return notFound();
+  const row = (data as { id: string; studio_id: string; can_edit: boolean }[] | null)?.[0];
+  if (!row) {
+    const gate = await sb.rpc('project_gate', { studio_slug: studio, project_slug: project });
+    if (gate.error) return page('Error temporal', 'No se pudo cargar el proyecto. Prueba de nuevo en unos minutos.', 503);
+    if (!gate.data) return notFound();
+    return new Response(null, { status: 307, headers: { Location: `/${studio}/${project}/entrar`, 'Cache-Control': 'no-store' } });
+  }
+  // El estudio ve en su panel si el invitado ha entrado. Si quien mira no está invitado, no cambia nada.
+  if (!row.can_edit) after(async () => { await sb.rpc('mark_client_visit', { pid: row.id }); });
 
   return visorResponse({
     supabaseUrl: cfg.url, supabaseKey: cfg.key,

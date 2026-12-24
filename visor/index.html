@@ -358,6 +358,7 @@ textarea.note{display:block;width:100%;min-height:70px;margin:0 0 12px;border:1p
 .seg button{border:0;background:none;border-radius:9px;min-height:48px;font-size:11.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut)}
 .seg button.on{background:var(--pan);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .hint{font-size:13px;color:var(--mut);background:var(--accs);border-radius:10px;padding:9px 11px;margin:10px 0 0}
+.ck2{display:flex!important;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink)!important;margin:10px 0!important}.ck2 input{width:20px!important;height:20px;flex:none;margin:0}.ck2 small{display:block;color:var(--mut);font-size:12.5px;font-weight:400}
 .orow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .orow img{width:64px;height:48px;object-fit:cover;border-radius:8px;background:var(--soft)}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
@@ -589,12 +590,12 @@ function migrate(p){
 
 /* ================= estado ================= */
 const OLIVO=/^\/(demo|demoestudio\/demo1)\/?$/.test(location.pathname);
-const LSK=OLIVO?'iv-sel-olivo':'iv-sel';
+const LSK=OLIVO?'iv-sel-olivo':window.__VISOR__?'iv-sel-'+__VISOR__.projectId:'iv-sel'; // cada proyecto guarda lo suyo
 /* Proyecto de un estudio: mientras carga, o si aún no tiene renders, un lienzo vacío. Nunca las imágenes de otra vivienda. */
 const emptyProject=()=>({v:2,title:'Proyecto',studio:'',plan:null,views:[{id:'v0',name:'Primera vista',short:'Vista 1',base:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#d9d4cb"/></svg>'),zones:[],hs:[],plan:null}],looks:[],fixed:[],updates:[]});
 let P=migrate(OLIVO?olivoProject():window.__VISOR__?emptyProject():demoProject()),vi=0,sel={},fav=new Set(),note='',preview=null,lookId=null,mine=null;
 let editing=false,tool='move',pick=null,draft=null,etab='scene',ctab='looks',loaded=false,dirty=false;
-let db=null,assets=null,user=null,downloads=null,canEdit=false,meId=null;
+let db=null,assets=null,user=null,downloads=null,canEdit=false,meId=null,account=false;
 let showPts=true,tour=false,cmp=false,cmpX=.5,cmpWith='orig';
 let s=1,tx=0,ty=0,iw=DW,ih=DH,composeId=0,drawnOnce=false,userZoomed=false;
 try{const L=JSON.parse(localStorage.getItem(LSK)||'{}');sel=L.sel||{};fav=new Set(L.fav||[]);note=L.note||'';lookId=L.look||null;mine=L.mine?.sel?L.mine:null;if(['opts','budget'].includes(L.step))ctab=L.step}catch(e){}
@@ -605,6 +606,12 @@ const SMALL=Math.min(screen.width,screen.height)*Math.min(devicePixelRatio||1,2)
 const webp=k=>{const m=/^(\/?)r\/([\w-]+)\.jpg$/.exec(k);return m?`${m[1]}r/${SMALL?'m/':''}${m[2]}.webp`:k};
 const srcURL=k=>!k?'':k.startsWith('demo:')?demoURL(k.slice(5)):k.startsWith('a:')?'/_blob/'+k.slice(2):webp(k);
 const optIn=(z,sm)=>z.opts.find(o=>o.id===sm?.[z.id])||z.opts[0];
+/* Lo que el estudio deja disponible: o.off = opción oculta, z.lock = el cliente no puede cambiar la zona. En el editor se ve todo.
+   La base de datos quita lo oculto y rechaza lo no permitido; esto es para la vista previa del estudio y para no ofrecerlo. */
+const optsOf=z=>editing?z.opts:z.opts.filter((o,i)=>!i||!o.off);
+const isOpen=z=>!z.lock&&optsOf(z).length>1;
+const hidesLook=l=>allZones().some(([,z])=>z.opts.some((o,i)=>i&&o.off&&l.sel?.[z.id]===o.id));
+const LK=()=>editing?P.looks:P.looks.filter(l=>!hidesLook(l));
 const curSel=()=>preview||sel;
 /* ===== luz: temperatura (filtro, sin renders) y momentos del día (renders con la misma cámara) ===== */
 let lightT=0;const mom={};
@@ -652,8 +659,8 @@ function nextSel(zid,oid){
   return n;
 }
 const sameSel=(a,b)=>allZones().every(([,z])=>optIn(z,a).id===optIn(z,b).id);
-const baseLook=()=>P.looks.find(l=>l.id===lookId)||matchLook()||P.looks[0];
-const matchLook=()=>P.looks.find(l=>allZones().every(([,z])=>optIn(z,l.sel).id===optIn(z,sel).id));
+const baseLook=()=>LK().find(l=>l.id===lookId)||matchLook()||LK()[0];
+const matchLook=()=>LK().find(l=>allZones().every(([,z])=>optIn(z,l.sel).id===optIn(z,sel).id));
 
 /* historial (deshacer / rehacer) */
 let hist=[],fut=[],cur=JSON.stringify(P),lastKey='',lastT=0;
@@ -705,7 +712,7 @@ async function prepare(v,sm,mo){
 const stage=$('#stage'),world=$('#world'),cv=$('#cv'),fade=$('#fade'),orig=$('#orig'),ov=$('#ov'),panel=$('#panel');
 async function compose(fadeIn){
   const v=V(),id=++composeId;let main,cmpP=null;
-  try{main=await prepare(v,curSel(),curMom(v));if(cmp)cmpP=await prepare(v,cmpWith==='orig'?{}:P.looks.find(l=>l.id===cmpWith)?.sel||{})}
+  try{main=await prepare(v,curSel(),curMom(v));if(cmp)cmpP=await prepare(v,cmpWith==='orig'?{}:LK().find(l=>l.id===cmpWith)?.sel||{})}
   catch(e){if(id===composeId){$('#load').hidden=false;$('#load').textContent='No se pudo cargar la imagen de esta vista'}return}
   if(id!==composeId)return;
   if(v.pano){
@@ -731,7 +738,7 @@ let prevT;
 function setPreview(sm){if(sm&&curMom(V()))return;clearTimeout(prevT);prevT=setTimeout(()=>{preview=sm;compose(true)},sm?40:120)}
 async function preloadAll(){
   /* En móvil solo se precargan las opciones de la vista actual; el resto, al entrar en cada vista. */
-  const list=[];for(const v of SMALL?[V()]:[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of z.opts)if(o.src)list.push(o.src)}
+  const list=[];for(const v of SMALL?[V()]:[V(),...P.views.filter(q=>q!==V())]){list.push(v.base);for(const z of v.zones)for(const o of optsOf(z))if(o.src)list.push(o.src)}
   for(const k of list){try{await loadImg(k)}catch(e){}await new Promise(r=>setTimeout(r,30))}
 }
 
@@ -815,7 +822,7 @@ function renderPanoOv(){
     const z=pick?.k==='zone'&&v.zones.find(q=>q.id===pick.id);
     if(z)z.pts.forEach((p,i)=>{const q=z.pts[(i+1)%z.pts.length];h+=`<i class="vx" data-vx="${i}" data-px="${p[0]}" data-py="${p[1]}" title="Arrastra; doble clic para borrar"></i><i class="mp" data-mp="${i}" data-px="${(p[0]+q[0])/2}" data-py="${(p[1]+q[1])/2}"></i>`});
     if(draft)draft.forEach((p,i)=>{h+=`<i class="dr${i?'':' first'}" data-px="${p[0]}" data-py="${p[1]}"></i>`});
-  }else for(const z of v.zones)if(z.opts.length>1&&!z.full){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" data-px="${b.x+b.w/2}" data-py="${b.y+b.h/2}">${I.sl}${esc(z.name)}<i>${z.opts.length}</i></button>`}
+  }else for(const z of v.zones)if(isOpen(z)&&!z.full){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" data-px="${b.x+b.w/2}" data-py="${b.y+b.h/2}">${I.sl}${esc(z.name)}<i>${optsOf(z).length}</i></button>`}
   for(const p of v.hs)h+=`<div class="hs ${p.t==='go'?'go':''}${editing&&pick?.id===p.id?' sel':''}" data-h="${p.id}" data-px="${p.x}" data-py="${p.y}"><button class="d" aria-label="${esc(p.title)}">${p.t==='go'?I.arrow:I.plus}</button><span class="lb">${esc(p.title)}</span></div>`;
   pov.innerHTML=h;placePano();
 }
@@ -847,7 +854,7 @@ function renderOv(){
     if(draft)draft.forEach((p,i)=>{h+=`<i class="dr${i?'':' first'}" style="left:${p[0]}%;top:${p[1]}%"></i>`});
   }else{
     h+=`<svg class="zs hl" id="hl" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="rgba(0,0,0,.38)" fill-rule="evenodd" d=""/><polygon points="" style="fill:none;stroke:#fff;stroke-dasharray:none;pointer-events:none"/></svg>`;
-    for(const z of v.zones)if(z.opts.length>1&&!z.full){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" style="left:${b.x+b.w/2}%;top:${b.y<15?b.y+b.h*.62:b.y+Math.min(b.h*.18,6)}%">${I.sl}${esc(z.name)}<i>${z.opts.length}</i></button>`}
+    for(const z of v.zones)if(isOpen(z)&&!z.full){const b=bbox(z);h+=`<button class="zt" data-zt="${z.id}" style="left:${b.x+b.w/2}%;top:${b.y<15?b.y+b.h*.62:b.y+Math.min(b.h*.18,6)}%">${I.sl}${esc(z.name)}<i>${optsOf(z).length}</i></button>`}
   }
   for(const p of v.hs)h+=`<div class="hs ${p.t==='go'?'go':''}${editing&&pick?.id===p.id?' sel':''}" data-h="${p.id}" style="left:${p.x}%;top:${p.y}%"><button class="d" aria-label="${esc(p.title)}">${p.t==='go'?I.arrow:I.plus}</button><span class="lb">${esc(p.title)}</span></div>`;
   ov.innerHTML=h;
@@ -876,7 +883,7 @@ lb.addEventListener('click',e=>{if(e.target.closest('.x')||e.target===lb||e.targ
 function coach(){
   let seen=false;try{seen=localStorage.getItem('iv-coach')==='1'}catch(e){}
   if(seen||editing)return;const c=$('#coach');
-  c.innerHTML=`<b>Diseña tu casa en ${steps().length} pasos</b><ul>${P.looks.length?'<li><b>Propuestas:</b> elige la que más te guste, cada una con su importe.</li>':''}<li><b>Personalizar:</b> cambia muebles y acabados en cada estancia.</li><li><b>Presupuesto:</b> revisa el detalle y envíaselo al estudio.</li></ul><button class="btn pri sm" data-ok>${P.looks.length?'Ver propuestas':'Empezar'}</button>`;
+  c.innerHTML=`<b>Diseña tu casa en ${steps().length} pasos</b><ul>${LK().length?'<li><b>Propuestas:</b> elige la que más te guste, cada una con su importe.</li>':''}<li><b>Personalizar:</b> cambia muebles y acabados en cada estancia.</li><li><b>Presupuesto:</b> revisa el detalle y envíaselo al estudio.</li></ul><button class="btn pri sm" data-ok>${LK().length?'Ver propuestas':'Empezar'}</button>`;
   c.hidden=false;c.querySelector('[data-ok]').onclick=()=>{c.hidden=true;if(innerWidth<=900){document.body.classList.add('sheet');refit()}try{localStorage.setItem('iv-coach','1')}catch(e){}};
 }
 
@@ -953,7 +960,7 @@ function fillThumbs(root){
   root.querySelectorAll('img[data-th]').forEach(im=>{const[vid,zid,oid]=im.dataset.th.split('|');const v=P.views.find(q=>q.id===vid),z=v?.zones.find(q=>q.id===zid),o=z?.opts.find(q=>q.id===oid);if(!o)return;
     thumb(o.src||(!z.full&&styleOf(v,sel)?.src)||v.base,bbox(z),240,180).then(u=>{im.src=u}).catch(()=>{})});
   root.querySelectorAll('img[data-ph]').forEach(im=>thumb(im.dataset.ph,null,240,240).then(u=>{im.src=u}).catch(()=>{}));
-  root.querySelectorAll('img[data-lk]').forEach(async im=>{const l=im.dataset.lk==='mine'?mine:P.looks.find(q=>q.id===im.dataset.lk),v=P.views.find(q=>q.zones.length&&!q.pano)||P.views[0];if(!l||!v)return;
+  root.querySelectorAll('img[data-lk]').forEach(async im=>{const l=im.dataset.lk==='mine'?mine:LK().find(q=>q.id===im.dataset.lk),v=P.views.find(q=>q.zones.length&&!q.pano)||P.views[0];if(!l||!v)return;
     try{const p=await prepare(v,l.sel);const c=document.createElement('canvas');p.draw(c);const t=document.createElement('canvas');t.width=640;t.height=320;const r=2,sw=c.width,sh=c.width/r;t.getContext('2d').drawImage(c,0,Math.max(0,(c.height-sh)/2),sw,Math.min(sh,c.height),0,0,640,320);im.src=t.toDataURL('image/jpeg',.82)}catch(e){}});
 }
 
@@ -992,8 +999,9 @@ function apCard(){
 function apButton(){const a=myAp()[0];return a&&sameSel(sel,a.sel||{})&&(a.note||'')===note.trim()&&stOf(a)!=='changes'?'':`<button class="btn pri" data-approve style="flex-basis:100%">${I.check}${a?`Aprobar versión ${+a.v+1}`:'Aprobar selección'}</button>`}
 const apd=$('#apd'),inbox=$('#inbox');
 for(const d of[apd,inbox])d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()});
+const changedOpts=e=>/OPCION_NO_DISPONIBLE/.test(e?.message||'')?'El estudio ha cambiado las opciones disponibles. Recarga la página para ver las actuales.':'';
 function openApprove(){
-  const b=P.looks.length?baseLook():null,n=(+myAp()[0]?.v||0)+1,ch=b?diffRows(snapRows(b.sel),snapRows(sel)):[];
+  const b=LK().length?baseLook():null,n=(+myAp()[0]?.v||0)+1,ch=b?diffRows(snapRows(b.sel),snapRows(sel)):[];
   apd.innerHTML=`<header><h2 id="apdT">Aprobar ${n>1?`la versión ${n}`:'tu selección'}</h2><button class="x" type="button" aria-label="Cerrar">${I.x}</button></header>
   <div class="sum">${b?`<div class="lbl">Propuesta «${esc(b.name)}»${ch.length?` con ${ch.length} ${ch.length===1?'cambio tuyo':'cambios tuyos'}`:''}</div>`:''}<div class="tot"><span class="lbl">Total estimado</span><strong>${eur(totalOf(sel))}</strong></div></div>
   <form><label>Tu nombre<input type="text" name="n" autocomplete="name" maxlength="80" required value="${esc(apName)}"></label>
@@ -1007,13 +1015,13 @@ function openApprove(){
       if(db){const r=await db.collection('approvals').add(rec);meId=r.uid;AP.push(r)}
       else{AP=readLocalAp();AP.push({...rec,id:uid(),uid:'me',v:Math.max(0,...AP.map(a=>+a.v||0))+1,at:Date.now(),status:'new',reply:''});try{writeLocalAp()}catch(err){AP.pop();throw err}}
       apSort();apName=name;renderPanel();panel.scrollTop=0;doneApprove();
-    }catch(err){bt.disabled=false;m.textContent='No se pudo guardar la aprobación. Prueba otra vez o envía el resumen por WhatsApp o email.'}};
+    }catch(err){bt.disabled=false;m.textContent=changedOpts(err)||'No se pudo guardar la aprobación. Prueba otra vez o envía el resumen por WhatsApp o email.'}};
   apd.showModal();
 }
 function doneApprove(){
   const a=myAp()[0],t=encodeURIComponent(apText(a));
   apd.innerHTML=`<header><h2 id="apdT">Versión ${+a.v} aprobada</h2><button class="x" type="button" aria-label="Cerrar">${I.x}</button></header><p>${esc(a.name)}, ha quedado registrada el ${esc(fdt(a.at))} por ${eur(a.total)}.</p>
-  ${db?'<p class="mut">El estudio ya la tiene. Su respuesta aparecerá en el paso Presupuesto cuando vuelvas a abrir este enlace en este dispositivo.</p>'
+  ${db?'<p class="mut">El estudio ya la tiene. Su respuesta aparecerá en el paso Presupuesto cuando vuelvas a abrir este enlace'+(account?', en cualquier dispositivo si entras con tu correo':' en este dispositivo')+'.</p>'
   :OLIVO?'<p class="mut" style="margin-bottom:16px">En esta demo la aprobación se queda en tu navegador y no se envía a nadie. Mira cómo la vería el estudio y contéstala tú.</p><div class="brow"><button class="btn pri" data-inbox>Ver cómo le llega al estudio</button></div>'
   :`<p class="mut" style="margin-bottom:16px">Falta un paso: envíasela al estudio para que la reciba.</p><div class="brow"><a class="btn pri" href="https://wa.me/${waNum()}?text=${t}" target="_blank" rel="noopener">Enviar por WhatsApp</a><a class="btn" href="mailto:${encodeURIComponent(mailTo()).replace('%40','@')}?subject=${encodeURIComponent(`${P.title} — selección aprobada (versión ${a.v})`)}&body=${t}">Enviar por email</a></div>`}`;
 }
@@ -1061,7 +1069,7 @@ inbox.addEventListener('click',async e=>{
 
 /* ================= panel del cliente ================= */
 function summaryText(){
-  const L=[`${P.title} — selección`],b=P.looks.length?baseLook():null;
+  const L=[`${P.title} — selección`],b=LK().length?baseLook():null;
   if(b)L.push(`Propuesta de partida: ${b.name}${sameSel(sel,b.sel)?'':' (con cambios)'}`);
   for(const r of rooms(sel))for(const{z,o,price,extra}of r.list)L.push(`• ${roomName(r.v)} · ${z.name}: ${o.name}${price?` (${extra?'+':''}${eur(price)})`:''}${fav.has(o.id)?' ♥':''}`);
   for(const f of P.fixed)L.push(`• Partida fija · ${f.name}: ${eur(f.price)}`);
@@ -1083,7 +1091,7 @@ function budgetRows(){
   (P.fixed.length?`<div class="room"><h4><span>Partidas fijas</span><b>${eur(fixedTotal())}</b></h4><ul>${P.fixed.map(f=>`<li><span>${esc(f.name)}</span><b>${eur(f.price)}</b></li>`).join('')}</ul></div>`:'');
 }
 /* El proceso del cliente: propuestas → personalizar → presupuesto. Avances va aparte. */
-const steps=()=>[...(P.looks.length?[['looks','Propuestas']]:[]),['opts','Personalizar'],['budget','Presupuesto']];
+const steps=()=>[...(LK().length?[['looks','Propuestas']]:[]),['opts','Personalizar'],['budget','Presupuesto']];
 function setStep(t){ctab=t;preview=null;saveLocal();renderPanel();panel.scrollTop=0;if(innerWidth<=900)refit();if(cmp)setCmp(false);else compose(true)}
 function clientTabs(){
   const st=steps();if(ctab!=='updates'&&!st.some(x=>x[0]===ctab)||ctab==='updates'&&!P.updates.length)ctab=st[0][0];
@@ -1102,7 +1110,7 @@ function sheetLabel(){
 }
 function roomChips(){
   const b=baseLook()?.sel||{};
-  return P.views.map((v,i)=>v.zones.length?`<button class="${i===vi?'on':''}" data-room="${i}"${i===vi?' aria-current="true"':''}>${esc(roomName(v))}${v.zones.some(z=>optIn(z,sel)!==optIn(z,b))?'<i title="Con cambios tuyos"></i>':''}</button>`:'').join('');
+  return P.views.map((v,i)=>v.zones.some(isOpen)?`<button class="${i===vi?'on':''}" data-room="${i}"${i===vi?' aria-current="true"':''}>${esc(roomName(v))}${v.zones.some(z=>optIn(z,sel)!==optIn(z,b))?'<i title="Con cambios tuyos"></i>':''}</button>`:'').join('');
 }
 /* Precio en la ficha de cada opción: con un estilo completo activo se enseña solo lo que suma o resta. */
 function optPrice(v,z,o){
@@ -1110,7 +1118,7 @@ function optPrice(v,z,o){
   if(o===z.opts[0])return 'Incluido';
   const d=totalOf(nextSel(z.id,o.id))-totalOf(nextSel(z.id,z.opts[0].id));return d?signed(d):'Sin coste extra';
 }
-const mineLive=()=>mine&&!P.looks.some(l=>sameSel(l.sel,mine.sel));
+const mineLive=()=>mine&&!LK().some(l=>sameSel(l.sel,mine.sel));
 function renderPanel(){
   if(editing){renderEditor();return}
   const v=V(),st=panel.scrollTop;
@@ -1118,21 +1126,21 @@ function renderPanel(){
   const warn=P.note?`<p class="demo warn">${P.note}</p>`:P.demo?'<p class="demo warn"><b>Versión de prueba · proyecto de demostración.</b> Las dos sillas del comedor son renders reales. Los colores del sofá y del mueble TV son simulaciones y todos los precios son orientativos: no son una oferta.</p>':'';
   if(ctab==='looks'){
     h+=`<div class="pin"><small>${esc(P.studio||'Propuesta de interiorismo')}</small><h2>Elige tu punto de partida</h2><p>Pulsa una propuesta para verla en la imagen. Después podrás cambiar lo que quieras.</p></div>${warn}<div class="sec">`;
-    const ml=matchLook(),list=mineLive()?[{id:'mine',name:'Tu versión',desc:`Tus cambios sobre «${P.looks.find(l=>l.id===mine.look)?.name||P.looks[0].name}».`,sel:mine.sel},...P.looks]:P.looks;
+    const ml=matchLook(),list=mineLive()?[{id:'mine',name:'Tu versión',desc:`Tus cambios sobre «${LK().find(l=>l.id===mine.look)?.name||LK()[0].name}».`,sel:mine.sel},...LK()]:LK();
     for(const l of list){const on=l.id==='mine'?!ml&&sameSel(sel,l.sel):ml?.id===l.id;
       h+=`<article class="look${on?' on':''}"><button class="lk" data-apply="${l.id}" aria-pressed="${on}"><img alt="" data-lk="${l.id}"><span class="ck">${I.check}</span><span class="lh2"><b>${esc(l.name)}</b><strong>${eur(totalOf(l.sel))}</strong></span>${l.desc?`<span class="ld">${esc(l.desc)}</span>`:''}</button><details><summary>Ver desglose</summary><ul>${roomRows(l.sel)}</ul></details>${on||l.id==='mine'?'':`<button class="cmpl" data-cmpl="${l.id}">Comparar</button>`}</article>`}
     h+='</div>';
   }else if(ctab==='opts'){
-    const b=P.looks.length?baseLook():null,styled=styleOf(v,sel),chg=b?!sameSel(sel,b.sel):allZones().some(([,z])=>optIn(z,sel)!==z.opts[0]);
+    const b=LK().length?baseLook():null,styled=styleOf(v,sel),chg=b?!sameSel(sel,b.sel):allZones().some(([,z])=>optIn(z,sel)!==z.opts[0]);
     h+=`<div class="chips" role="group" aria-label="Estancias">${roomChips()}</div><div class="pin"><small id="mlTxt">${b?`Partiendo de «${esc(b.name)}»`:esc(P.studio||'')}</small><h2>${esc(v.name)}</h2><p>${canHover?'Pasa el ratón por una opción para verla en la imagen y pulsa para elegirla.':'Pulsa una opción y la verás en la imagen al momento.'}</p></div>`;
-    if(!P.looks.length)h+=warn;
+    if(!LK().length)h+=warn;
     {const cm=curMom(v);if(cm&&v.zones.length)h+=`<p class="demo">Estás viendo el momento «${esc(cm.name)}». Al elegir una opción vuelves a la luz de día. <button class="btn sm" data-day>Volver a día</button></p>`}
-    if(!v.zones.length)h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Elige una estancia arriba para ver sus opciones.</p></div>';
-    for(const z of [...v.zones].sort((a,b)=>(b.full?1:0)-(a.full?1:0))){const c=optIn(z,sel);
-      h+=`<div class="sec" data-zs="${z.id}"><h3>${esc(z.name)}<span>${z.opts.length} opciones</span></h3><div class="opts">${z.opts.map(o=>{const lk=safeLink(o.link),asis=styled&&!z.full&&o===z.opts[0],pr=optPrice(v,z,o);return `<div class="opt${o.id===c.id?' on':''}" role="button" tabindex="0" aria-pressed="${o.id===c.id}" data-z="${z.id}" data-o="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><span class="ck">${I.check}</span>${asis?'':`<button class="fav${fav.has(o.id)?' on':''}" data-f="${o.id}" aria-label="Favorito: ${esc(o.name)}" aria-pressed="${fav.has(o.id)}">${I.heart}</button>`}<b>${asis?'Como en el estilo':esc(o.name)}</b>${asis?`<small>${esc(styled.name)}</small>`:(o.mat?`<small>${esc(o.mat)}</small>`:'')+(o.lead&&o.lead!=='Incluido'?`<small>Entrega: ${esc(o.lead)}</small>`:'')}${pr||lk?`<div class="pr"><span>${pr}</span>${lk?`<a href="${esc(lk)}" target="_blank" rel="noopener" data-lnk>Ficha ↗</a>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
+    if(!v.zones.some(isOpen))h+='<div class="sec"><p class="mut">Esta vista no tiene elementos personalizables. Elige una estancia arriba para ver sus opciones.</p></div>';
+    for(const z of v.zones.filter(isOpen).sort((a,b)=>(b.full?1:0)-(a.full?1:0))){const c=optIn(z,sel);
+      h+=`<div class="sec" data-zs="${z.id}"><h3>${esc(z.name)}<span>${optsOf(z).length} opciones</span></h3><div class="opts">${optsOf(z).map(o=>{const lk=safeLink(o.link),asis=styled&&!z.full&&o===z.opts[0],pr=optPrice(v,z,o);return `<div class="opt${o.id===c.id?' on':''}" role="button" tabindex="0" aria-pressed="${o.id===c.id}" data-z="${z.id}" data-o="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><span class="ck">${I.check}</span>${asis?'':`<button class="fav${fav.has(o.id)?' on':''}" data-f="${o.id}" aria-label="Favorito: ${esc(o.name)}" aria-pressed="${fav.has(o.id)}">${I.heart}</button>`}<b>${asis?'Como en el estilo':esc(o.name)}</b>${asis?`<small>${esc(styled.name)}</small>`:(o.mat?`<small>${esc(o.mat)}</small>`:'')+(o.lead&&o.lead!=='Incluido'?`<small>Entrega: ${esc(o.lead)}</small>`:'')}${pr||lk?`<div class="pr"><span>${pr}</span>${lk?`<a href="${esc(lk)}" target="_blank" rel="noopener" data-lnk>Ficha ↗</a>`:''}</div>`:''}</div>`}).join('')}</div></div>`}
     h+=`<div class="sec" id="rst"${chg?'':' hidden'}><button class="btn sm" data-resetsel>Deshacer mis cambios${b?` y volver a «${esc(b.name)}»`:''}</button></div>`;
   }else if(ctab==='budget'){
-    const b=P.looks.length?baseLook():null,tot=totalOf(sel),d=b?tot-totalOf(b.sel):0,same=!b||sameSel(sel,b.sel);
+    const b=LK().length?baseLook():null,tot=totalOf(sel),d=b?tot-totalOf(b.sel):0,same=!b||sameSel(sel,b.sel);
     h+=`<div class="pin"><small>${esc(P.title)}</small><h2>Tu presupuesto</h2><p>Revisa el detalle y, si te convence, apruébalo para el estudio.</p></div>${apCard()}
     <div class="sec sum"><ul>${b?`<li><span>Propuesta «${esc(b.name)}»</span><b>${eur(totalOf(b.sel))}</b></li>${same?'':`<li><span>Tus cambios</span><b>${signed(d)}</b></li>`}`:''}</ul><div class="tot"><span class="lbl">Total estimado</span><strong>${eur(tot)}</strong></div><p class="mut">Importes orientativos, pendientes de confirmar por el estudio.</p></div>
     <div class="sec">${budgetRows()}</div>
@@ -1157,7 +1165,7 @@ function refreshSum(){
 }
 function choose(zid,oid){
   if(curMom(V())){delete mom[V().id];document.body.classList.remove('mom');renderLight();applyTint();toast('Vuelta a la luz de día para ver el cambio',1800)}
-  const z=V().zones.find(q=>q.id===zid);if(!z)return;
+  const z=V().zones.find(q=>q.id===zid);if(!z||!isOpen(z)||!optsOf(z).some(o=>o.id===oid))return;
   if(!lookId)lookId=baseLook()?.id||null;
   const o=z.opts.find(q=>q.id===oid),tw=twins(z).find(([,t])=>t!==z);
   sel=nextSel(zid,oid);preview=null;clearTimeout(prevT);if(!matchLook())mine={sel:{...sel},look:lookId};saveLocal();if(!tour&&!canHover&&!z.full)focusZone(zid);
@@ -1177,7 +1185,7 @@ panel.addEventListener('click',async e=>{
   if(f){e.stopPropagation();const id=f.dataset.f;fav.has(id)?fav.delete(id):fav.add(id);f.classList.toggle('on');f.setAttribute('aria-pressed',fav.has(id));saveLocal();refreshSum();return}
   if(e.target.closest('[data-day]')){setMom('');return}
   const o=e.target.closest('.opt');if(o){choose(o.dataset.z,o.dataset.o);return}
-  const ap=e.target.closest('[data-apply]');if(ap){const id=ap.dataset.apply,l=id==='mine'?mine:P.looks.find(q=>q.id===id);if(!l)return;
+  const ap=e.target.closest('[data-apply]');if(ap){const id=ap.dataset.apply,l=id==='mine'?mine:LK().find(q=>q.id===id);if(!l)return;
     lookId=id==='mine'?mine.look:l.id;delete mom[V().id];applySel(l.sel);
     if(!V().zones.length){const i=P.views.findIndex(q=>q.zones.length&&!q.pano);if(i>=0)go(i)}else{document.body.classList.remove('mom');renderLight();applyTint()}return}
   const cl=e.target.closest('[data-cmpl]');if(cl){cmpWith=cl.dataset.cmpl;setCmp(true);if(innerWidth<=900){document.body.classList.remove('sheet');refit()}return}
@@ -1283,15 +1291,16 @@ function edUpdates(){
   <div class="brow"><button class="btn sm" data-up="updimg" data-uid2="${u.id}">${I.plus}Añadir fotos</button><button class="btn sm dan" data-delupd>Eliminar</button></div></div>`).join('')}`;
 }
 function edClients(){return `<div class="sec"><h3>Selecciones aprobadas<span>${AP.length}</span></h3><p class="mut" style="margin-bottom:10px">Versiones cerradas que el cliente ha dado por buenas, con fecha y precios de ese momento.</p><button class="btn" data-openinbox>Abrir aprobadas</button></div><div class="sec"><h3>Enviadas sin aprobar</h3><div id="clist"><p class="mut">${db?'Cargando…':'Disponible en el enlace publicado.'}</p></div></div>`}
+const lookNames=(z,o)=>P.looks.filter(l=>l.sel?.[z.id]===o.id).map(l=>`«${esc(l.name)}»`).join(', ');
 function pickForm(){
   const v=V();if(!pick)return `<h3>Elemento seleccionado</h3><p class="mut">Ninguno. Pulsa un punto o una zona de la imagen, o crea uno con las herramientas.</p>`;
   if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);if(!p)return '';
     if(p.t==='go')return `<h3>Enlace a otra vista</h3><label>Texto<input type="text" data-p="title" value="${esc(p.title)}"></label><label>Lleva a<select data-p="to">${P.views.map(q=>`<option value="${q.id}"${q.id===p.to?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn sm dan" data-del>Eliminar enlace</button>`;
     return `<h3>Punto de información</h3><label>Categoría<input type="text" data-p="cat" value="${esc(p.cat||'')}"></label><label>Título<input type="text" data-p="title" value="${esc(p.title)}"></label><label>Descripción<textarea data-p="desc">${esc(p.desc||'')}</textarea></label><label>Etiquetas (separadas por comas)<input type="text" data-p="tags" value="${esc((p.tags||[]).join(', '))}"></label><div class="g2"><label>Precio (opcional)<input type="number" data-p="price" value="${p.price||''}"></label><label>Enlace al producto<input type="url" data-p="link" value="${esc(p.link||'')}" placeholder="https://"></label></div><button class="btn sm dan" data-del>Eliminar punto</button>`}
   const z=v.zones.find(q=>q.id===pick.id);if(!z)return '';
-  return `<h3>Zona de mueble</h3><label>Nombre<input type="text" data-p="name" value="${esc(z.name)}"></label><label>Suavizado del borde: ${z.f??12}<input type="range" min="0" max="60" data-p="f" value="${z.f??12}"></label>
+  return `<h3>Zona de mueble</h3><label>Nombre<input type="text" data-p="name" value="${esc(z.name)}"></label><label class="ck2"><input type="checkbox" data-p="open"${z.lock?'':' checked'}><span>El cliente puede cambiarlo<small>${z.lock?'Solo cambia al elegir una propuesta.':'Elige entre las opciones que dejes disponibles.'}</small></span></label><label>Suavizado del borde: ${z.f??12}<input type="range" min="0" max="60" data-p="f" value="${z.f??12}"></label>
   <div class="lbl" style="margin:6px 0 2px">Opciones · la primera es la imagen base</div>
-  ${z.opts.map((o,i)=>`<div class="orow" data-or="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><div><input type="text" data-o="name" value="${esc(o.name)}" aria-label="Nombre de la opción"><div class="g2" style="margin-top:6px"><input type="text" data-o="mat" value="${esc(o.mat||'')}" placeholder="Material o medidas" aria-label="Material"><input type="number" data-o="price" value="${o.price||''}" placeholder="Precio €" aria-label="Precio"></div><div class="g2" style="margin-top:6px"><input type="text" data-o="lead" value="${esc(o.lead||'')}" placeholder="Plazo de entrega" aria-label="Plazo"><input type="url" data-o="link" value="${esc(o.link||'')}" placeholder="https://ficha" aria-label="Enlace"></div><div class="brow" style="margin-top:6px">${i?`<button class="btn sm" data-up="opt" data-oid="${o.id}">Cambiar render</button><button class="ib" data-omv="${i}|-1" ${i>1?'':'disabled'} aria-label="Subir">${I.up}</button><button class="btn sm dan" data-delopt="${o.id}">Quitar</button>`:'<small class="mut">Usa la imagen base de la vista</small>'}</div></div></div>`).join('')}
+  ${z.opts.map((o,i)=>`<div class="orow" data-or="${o.id}"><img alt="" data-th="${v.id}|${z.id}|${o.id}"><div><input type="text" data-o="name" value="${esc(o.name)}" aria-label="Nombre de la opción"><div class="g2" style="margin-top:6px"><input type="text" data-o="mat" value="${esc(o.mat||'')}" placeholder="Material o medidas" aria-label="Material"><input type="number" data-o="price" value="${o.price||''}" placeholder="Precio €" aria-label="Precio"></div><div class="g2" style="margin-top:6px"><input type="text" data-o="lead" value="${esc(o.lead||'')}" placeholder="Plazo de entrega" aria-label="Plazo"><input type="url" data-o="link" value="${esc(o.link||'')}" placeholder="https://ficha" aria-label="Enlace"></div>${i?`<label class="ck2"><input type="checkbox" data-o="avail"${o.off?'':' checked'}><span>Disponible para el cliente${o.off&&lookNames(z,o)?`<small>Tampoco verá ${lookNames(z,o)}, que la usa.</small>`:''}</span></label>`:''}<div class="brow" style="margin-top:6px">${i?`<button class="btn sm" data-up="opt" data-oid="${o.id}">Cambiar render</button><button class="ib" data-omv="${i}|-1" ${i>1?'':'disabled'} aria-label="Subir">${I.up}</button><button class="btn sm dan" data-delopt="${o.id}">Quitar</button>`:'<small class="mut">Usa la imagen base de la vista</small>'}</div></div></div>`).join('')}
   <div class="brow" style="margin-top:10px"><button class="btn sm pri" data-up="newopt">${I.plus}Añadir variantes (renders)</button><button class="btn sm dan" data-del>Eliminar zona</button></div>
   <p class="hint">Cada variante es el mismo render con el mueble cambiado y la cámara sin mover. Solo se usa lo que queda dentro de la zona. Puedes subir varias a la vez.</p>`;
 }
@@ -1319,9 +1328,11 @@ panel.addEventListener('input',e=>{
     touch('k'+k);return}
   if(t.dataset.p&&pick){const k=t.dataset.p;
     if(pick.k==='hs'){const p=v.hs.find(q=>q.id===pick.id);if(!p)return;p[k]=k==='tags'?val2tags(t.value):k==='price'?(+t.value||0):t.value;renderOv()}
-    else{const z=v.zones.find(q=>q.id===pick.id);if(!z)return;if(k==='f'){z.f=+t.value;t.parentElement.firstChild.textContent='Suavizado del borde: '+z.f;compose(false)}else{z.name=t.value;renderOv()}}
+    else{const z=v.zones.find(q=>q.id===pick.id);if(!z)return;if(k==='open'){for(const[,q]of twins(z)){if(t.checked)delete q.lock;else q.lock=true}touch();showPick(false);return}if(k==='f'){z.f=+t.value;t.parentElement.firstChild.textContent='Suavizado del borde: '+z.f;compose(false)}else{z.name=t.value;renderOv()}}
     touch('p'+pick.id+k);return}
-  if(t.dataset.o&&pick){const z=v.zones.find(q=>q.id===pick.id),oid=t.closest('[data-or]').dataset.or,o=z?.opts.find(q=>q.id===oid);if(!o)return;o[t.dataset.o]=t.dataset.o==='price'?+t.value||0:t.value;touch('o'+oid+t.dataset.o);return}
+  if(t.dataset.o&&pick){const z=v.zones.find(q=>q.id===pick.id),oid=t.closest('[data-or]').dataset.or,o=z?.opts.find(q=>q.id===oid);if(!o)return;
+    if(t.dataset.o==='avail'){for(const[,q]of twins(z))q.opts.forEach((x,i)=>{if(i&&(x===o||q!==z&&x.name===o.name)){if(t.checked)delete x.off;else x.off=true}});touch();showPick(false);return}
+    o[t.dataset.o]=t.dataset.o==='price'?+t.value||0:t.value;touch('o'+oid+t.dataset.o);return}
   if(t.dataset.fk){const f=P.fixed.find(q=>q.id===t.closest('[data-fx]').dataset.fx);if(!f)return;f[t.dataset.fk]=t.dataset.fk==='price'?+t.value||0:t.value;touch('f'+f.id+t.dataset.fk);return}
   if(t.dataset.lk){const l=P.looks.find(q=>q.id===t.closest('[data-lid]').dataset.lid);if(!l)return;l[t.dataset.lk]=t.value;touch('l'+l.id+t.dataset.lk);return}
   if(t.dataset.uk){const u=P.updates.find(q=>q.id===t.closest('[data-uid]').dataset.uid);if(!u)return;u[t.dataset.uk]=t.value;touch('u'+u.id+t.dataset.uk);return}
@@ -1386,7 +1397,7 @@ $('#file').addEventListener('change',async e=>{
 async function exportProject(){try{await saveFile(`${slug(P.title)}.json`,JSON.stringify(P,null,2));toast('Proyecto exportado')}catch(e){if(e?.code!=='declined')toast('No se pudo exportar aquí')}}
 $('#jfile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d?.views)||!d.views.length)throw 0;P=migrate(d);vi=0;touch();renderAll();toast('Proyecto importado · puedes deshacer')}catch(err){toast('Ese archivo no es un proyecto válido')}});
 function setEditing(on){
-  editing=on;pick=null;draft=null;preview=null;document.body.classList.toggle('editing',on);setTool(on?tool:'move');if(!on)document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim();
+  editing=on;if(!on)fixSel();pick=null;draft=null;preview=null;document.body.classList.toggle('editing',on);setTool(on?tool:'move');if(!on)document.body.className=document.body.className.replace(/\bt-\w+/g,'').trim();
   $('#bEdit').innerHTML=on?`${I.eye}<span class="t">Ver como cliente</span>`:`${I.edit}<span class="t">Editar</span>`;
   $('#coach').hidden=true;stopTour();setCmp(false);card.hidden=true;userZoomed=false;if(on&&innerWidth<=900)document.body.classList.add('sheet');renderOv();renderPanel();requestAnimationFrame(()=>{resetView();compose(false)});
 }
@@ -1467,9 +1478,9 @@ function placeCmp(){
 }
 function setCmp(on){
   cmp=on;document.body.classList.toggle('cmp',on);$('#bCmp').classList.toggle('on',on);if(on)hl(null);
-  $('#cmpSel').innerHTML=`<option value="orig">Original</option>${P.looks.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}`;
-  if(cmpWith!=='orig'&&!P.looks.some(l=>l.id===cmpWith))cmpWith='orig';$('#cmpSel').value=cmpWith;
-  $('#clA').textContent=cmpWith==='orig'?'Original':P.looks.find(l=>l.id===cmpWith)?.name||'';placeCmp();compose(false);
+  $('#cmpSel').innerHTML=`<option value="orig">Original</option>${LK().map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}`;
+  if(cmpWith!=='orig'&&!LK().some(l=>l.id===cmpWith))cmpWith='orig';$('#cmpSel').value=cmpWith;
+  $('#clA').textContent=cmpWith==='orig'?'Original':LK().find(l=>l.id===cmpWith)?.name||'';placeCmp();compose(false);
 }
 $('#cmpSel').addEventListener('change',e=>{cmpWith=e.target.value;setCmp(true)});
 let raf=0,t0=0;
@@ -1525,7 +1536,10 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ================= arranque ================= */
-function fixSel(){for(const v of P.views)for(const z of v.zones)if(sel[z.id]&&!z.opts.some(o=>o.id===sel[z.id]))delete sel[z.id];if(vi>=P.views.length)vi=0}
+function fixSel(){
+  const ok=(z,id)=>optsOf(z).some(o=>o.id===id)&&(editing||!z.lock||id===z.opts[0].id||LK().some(l=>l.sel?.[z.id]===id));
+  for(const sm of[sel,mine?.sel])if(sm)for(const[,z]of allZones())if(sm[z.id]&&!ok(z,sm[z.id]))delete sm[z.id];
+  if(vi>=P.views.length)vi=0}
 function renderAll(){$('#pname').textContent=P.title;$('#vname').textContent=V().name;btns();renderViews();renderOv();renderPanel();drawMini();compose(false)}
 {const m=/^#vista-(\d+)$/.exec(location.hash);if(m&&+m[1]>=1&&+m[1]<=P.views.length)vi=+m[1]-1}
 renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
@@ -1534,7 +1548,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
   if(OLIVO&&(apHash||location.hash==='#estudio'))openInbox(apHash?.[1]);
   if(!window.claude?.use||OLIVO)return;
   [db,assets,user,downloads]=await Promise.all(['db','assets','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
-  if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}}
+  if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}try{account=!!(await user.hasAccount?.())}catch(e){}}
   if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`}
   if(!db){loaded=true;renderPanel();return}
   await loadAp();const wantInbox=canEdit&&!!apHash;

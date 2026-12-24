@@ -24,5 +24,5 @@ export default async function Page({ params }: { params: Promise<{ studio: strin
   if (error) throw error; // un fallo de lectura no es lo mismo que «no existe»
   if (!st) notFound(); // RLS: solo devuelve el estudio si eres miembro
 
-  return <Panel cfg={cfg} studio={st} email={user.email ?? ''} initial={await loadPanel(sb as unknown as SupabaseClient, st)} />;
+  return <Panel cfg={cfg} studio={st} email={user.email ?? ''} hasPassword={!!user.user_metadata?.has_password} initial={await loadPanel(sb as unknown as SupabaseClient, st)} />;
 }
