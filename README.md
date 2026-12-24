@@ -24,3 +24,9 @@ El guardado del editor y «Enviar al estudio» llegarán con Supabase en el paso
 
 - Botón **Luz** (tecla L): control de temperatura de luz fría ↔ cálida. Es un filtro de color sobre la imagen (capa con `mix-blend-mode: soft-light`), no gasta renders. No se aplica a la lámina descargada.
 - **Momentos del día** por vista (`v.moments = [{id, name, src}]`): renders con la misma cámara y otra luz (mañana, atardecer, noche). Se añaden en Editar → Escena → Momentos del día. Con un momento activo no se componen las variantes de muebles; al elegir una opción se vuelve a «Día».
+
+## Aprobar selección
+
+- En el paso 3 (Presupuesto) el cliente pulsa **Aprobar selección**: se guarda una copia cerrada con versión, fecha, nombre, productos y precios de ese momento. Una versión aprobada no se edita; si cambia algo, aprueba otra.
+- **Bandeja del estudio**: diferencias con la propuesta o con la versión anterior, imágenes, desglose y respuesta (confirmar o pedir cambios). El cliente ve la respuesta en el paso 3. En la demo se abre con el botón o en `/demo#estudio`.
+- Sin base de datos las aprobaciones viven solo en el navegador (`localStorage`, clave `<LSK>-ap`). En `/proyectos/demo` el cliente las manda por WhatsApp o email.
