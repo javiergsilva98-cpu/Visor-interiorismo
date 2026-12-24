@@ -149,8 +149,11 @@ drop policy if exists selections_delete on public.selections;
 create policy selections_delete on public.selections for delete to authenticated
   using (user_id = auth.uid() or public.is_project_member(project_id));
 
+-- Permisos explícitos: Supabase no siempre los da por defecto en las tablas nuevas, y sin ellos RLS ni se llega a evaluar.
 -- Nadie sin sesión toca las tablas directamente (la lectura pública va por get_project).
-revoke all on public.studios, public.studio_members, public.studio_invites, public.projects, public.selections from anon;
+revoke all on public.studios, public.studio_members, public.studio_invites, public.projects, public.selections from anon, authenticated;
+grant select on public.studios, public.studio_members to authenticated;
+grant select, insert, update, delete on public.projects, public.selections to authenticated;
 revoke all on function public.create_my_studio(text, text) from anon, public;
 grant execute on function public.create_my_studio(text, text) to authenticated;
 grant execute on function public.get_project(text, text) to anon, authenticated;

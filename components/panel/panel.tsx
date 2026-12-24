@@ -5,6 +5,7 @@ import { isPending, PanelError, projectPath, publicUrl, type PanelData, type Pan
 import { supabaseStore } from './store-supabase';
 import { demoStore } from './store-demo';
 import { ago } from './format';
+import Brand from '@/components/ui/brand';
 import ProjectForm from './project-form';
 import ResponseCard from './response-card';
 
@@ -70,6 +71,7 @@ export default function Panel({ cfg, studio, email, initial, domain = null, sett
 
   return (
     <main className="panel">
+      <div className="top"><Brand /></div>
       {store.demo && <p className="note"><b>Panel de demostración con datos ficticios.</b> Lo que apruebes como cliente en la <a href="/demoestudio/demo1">Vivienda Olivo</a> aparece aquí, solo en este navegador. El resto de cambios se pierde al recargar.</p>}
       <header className="proj">
         <div><h1>{studio.name}</h1>{email && <p className="mut">{email}</p>}</div>
