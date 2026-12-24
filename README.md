@@ -11,6 +11,7 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 | `/proyectos/demo` | Visor con los renders del proyecto real, sin base de datos (envío por WhatsApp o email), `noindex` |
 | `/iniciar-sesion` | Acceso del estudio por enlace mágico (sin contraseñas) |
 | `/<estudio>` | Panel privado del estudio: crear, publicar y compartir proyectos |
+| `/<estudio>/admin/ajustes` | Dominio propio del estudio (lo pide el propietario) |
 | `/<estudio>/<proyecto>` | Visor con datos reales: editor para el estudio, «Enviar al estudio» para clientes |
 
 ## Cómo funciona
@@ -42,6 +43,18 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - **Bandeja del estudio**: diferencias con la propuesta o con la versión anterior, imágenes, desglose y respuesta (confirmar o pedir cambios). El cliente ve la respuesta en el paso 3. En la demo se abre con el botón o en `/demo#estudio`.
 - Sin base de datos las aprobaciones viven solo en el navegador (`localStorage`, clave `<LSK>-ap`). En `/proyectos/demo` el cliente las manda por WhatsApp o email.
 - Con base de datos: tabla `approvals` (`supabase/approvals.sql`). El servidor pone versión, fecha y estado; el cliente no puede editar ni borrar lo aprobado y el estudio solo escribe `status` y `reply`. El panel `/<estudio>` avisa de las pendientes y enlaza a `/<estudio>/<proyecto>#aprobaciones`.
+
+## Dominio propio
+
+`proyectos.estudio.com/<proyecto>` enseña lo mismo que `/<estudio>/<proyecto>`. Lo resuelve `proxy.ts` con `lib/domains.ts` y la tabla `studio_domains`.
+
+- **Apagado por defecto:** hasta ejecutar `supabase/domains.sql` la web se comporta igual que antes y `/<estudio>/admin/ajustes` lo dice.
+- **Encenderlo (una vez):** ejecutar `supabase/domains.sql` y poner `CNAME_TARGET` en Vercel (el valor sale en Settings → Domains al añadir el primer dominio).
+- **Alta de un estudio:** 1) el propietario escribe su dominio en Ajustes; 2) se añade ese dominio en Vercel → Settings → Domains; 3) el estudio crea el CNAME; 4) cuando Vercel lo da por válido, `update public.studio_domains set active = true where domain = '…';`.
+- **Baja:** el estudio lo quita en Ajustes, y hay que borrarlo también en Vercel. La web tarda hasta un minuto en notar los cambios.
+- En ese dominio solo se ven los proyectos de ese estudio. `/` no los lista; `/admin` y `/iniciar-sesion` redirigen al dominio principal, donde está la sesión del estudio, así que no hay que tocar las Redirect URLs de Supabase.
+- La sesión anónima del cliente va por dominio: si ya respondió en el enlace antiguo, en el nuevo cuenta como otro cliente.
+- Si la web principal cambia de dominio, hay que poner `SITE_HOST` antes de conectarlo; si no, se trataría como el de un estudio sin activar.
 
 ## Desarrollo
 

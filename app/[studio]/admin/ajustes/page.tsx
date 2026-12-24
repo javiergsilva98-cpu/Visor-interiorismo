@@ -1,0 +1,39 @@
+import { notFound, redirect } from 'next/navigation';
+import { serverSupabase } from '@/lib/supabase/server';
+import { supabaseConfig } from '@/lib/env';
+import { CNAME_TARGET } from '@/lib/domains';
+import { RESERVED, SLUG_RE } from '@/lib/slugs';
+import DomainForm from './domain-form';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Ajustes del estudio · Visor de interiorismo' };
+
+// /<estudio>/admin/ajustes: dominio propio del estudio. Solo miembros; lo cambia el propietario.
+export default async function Page({ params }: { params: Promise<{ studio: string }> }) {
+  const { studio } = await params;
+  if (RESERVED.has(studio) || !SLUG_RE.test(studio)) notFound();
+  const cfg = supabaseConfig();
+  const sb = await serverSupabase();
+  if (!cfg || !sb) notFound();
+
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user || user.is_anonymous) redirect('/iniciar-sesion');
+  const { data: st } = await sb.from('studios').select('id,name,slug').eq('slug', studio).maybeSingle();
+  if (!st) notFound(); // RLS: solo devuelve el estudio si eres miembro
+
+  const [{ data: member }, { data: row, error }] = await Promise.all([
+    sb.from('studio_members').select('role').eq('studio_id', st.id).eq('user_id', user.id).maybeSingle(),
+    sb.from('studio_domains').select('domain,active').eq('studio_id', st.id).maybeSingle(),
+  ]);
+
+  return (
+    <main>
+      <p><a href={`/${st.slug}`}>Volver al panel</a></p>
+      <h1>Ajustes de {st.name}</h1>
+      <h2>Dominio propio</h2>
+      {error
+        ? <p className="mut">Esta opción todavía no está disponible.</p>
+        : <DomainForm cfg={cfg} studioId={st.id} initial={row} isOwner={member?.role === 'owner'} cnameTarget={CNAME_TARGET} />}
+    </main>
+  );
+}
