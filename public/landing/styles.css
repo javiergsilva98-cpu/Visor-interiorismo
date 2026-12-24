@@ -3,16 +3,16 @@
 @font-face{font-family:Newsreader;src:url(/landing/fonts/newsreader-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
 
 :root{
-  color-scheme:light dark;
-  --bg:light-dark(#f3f1ed,#121211);
-  --pan:light-dark(#fff,#1b1a19);
-  --ink:light-dark(#1c1b19,#efebe5);
-  --mut:light-dark(#6b655d,#a39d95);
-  --line:light-dark(#e4dfd7,#2f2d2a);
-  --soft:light-dark(#ebe7e0,#1a1918);
-  --acc:light-dark(#2f63a6,#6b9be0);
-  --acc-ink:light-dark(#fff,#0f1620);
-  --accs:light-dark(#e6eef8,#1d2a3b);
+  color-scheme:light;
+  --bg:#fff;
+  --pan:#fff;
+  --ink:#1c1b19;
+  --mut:#625d56;
+  --line:#e8e5e0;
+  --soft:#f7f6f3;
+  --acc:#2f63a6;
+  --acc-ink:#fff;
+  --accs:#e9f0f9;
   --serif:Newsreader,Georgia,"Times New Roman",serif;
   --sans:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:14px;
@@ -92,7 +92,7 @@ p{margin:0}
 .swatches button[aria-checked=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accs)}
 
 /* STRIP */
-.strip{border-block:1px solid var(--line);background:var(--pan)}
+.strip{border-block:1px solid var(--line);background:var(--soft)}
 .strip-in{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;list-style:none;margin:0 auto;padding-block:28px}
 .strip-in li{display:flex;flex-direction:column;gap:2px}
 .strip-in b{font-weight:700;font-size:15px}
