@@ -26,9 +26,9 @@ export const demoProjectStore = () => (shared ??= build()).projects;
 
 function build(): { panel: PanelStore; projects: ProjectStore } {
   let projects: Project[] = [
-    { id: 'olivo', slug: 'demo1', title: 'Vivienda Olivo · 95 m²', client: 'Clientes de la demo', published: true, archived: false, updatedAt: ago(5), thumb: '/r/olivo/base_salon.jpg' },
-    { id: 'cocina', slug: 'cocina-petroleo', title: 'Cocina Petróleo', client: 'Familia Robles (ficticia)', published: true, archived: false, updatedAt: ago(49), thumb: '/r/olivo/cocina-frentes-azul-petroleo.jpg' },
-    { id: 'suite', slug: 'suite-japandi', title: 'Suite Japandi', client: '', published: false, archived: false, updatedAt: ago(98), thumb: '/r/olivo/dormitorio-look-japandi.jpg' },
+    { id: 'olivo', slug: 'demo1', title: 'Vivienda Olivo · 95 m²', client: 'Clientes de la demo', published: true, archived: false, updatedAt: ago(5), thumb: '/r/olivo/base_salon.jpg', access: 'link', clients: [] },
+    { id: 'cocina', slug: 'cocina-petroleo', title: 'Cocina Petróleo', client: 'Familia Robles (ficticia)', published: true, archived: false, updatedAt: ago(49), thumb: '/r/olivo/cocina-frentes-azul-petroleo.jpg', access: 'invite', clients: [{ email: 'robles@example.com', seenAt: ago(50) }, { email: 'lucia@example.com', seenAt: null }] },
+    { id: 'suite', slug: 'suite-japandi', title: 'Suite Japandi', client: '', published: false, archived: false, updatedAt: ago(98), thumb: '/r/olivo/dormitorio-look-japandi.jpg', access: 'link', clients: [] },
   ];
   const details: Record<string, LocalAp> = {
     m1: { rows: martaV1, fixed, base: { name: 'Natural', rows: baseSalon } },
@@ -66,6 +66,12 @@ function build(): { panel: PanelStore; projects: ProjectStore } {
       sameSlug(id, patch.slug);
       edit(id, patch.archived ? { ...patch, published: false } : patch);
     },
+    async addClient(id, email) {
+      const p = projects.find((x) => x.id === id)!;
+      if (p.clients.some((c) => c.email === email)) throw new PanelError('Ese correo ya tiene acceso.');
+      edit(id, { clients: [...p.clients, { email, seenAt: null }] });
+    },
+    async removeClient(id, email) { edit(id, { clients: projects.find((x) => x.id === id)!.clients.filter((c) => c.email !== email) }); },
     async removeProject(p) { projects = projects.filter((x) => x.id !== p.id); samples = samples.filter((r) => r.projectId !== p.id); },
     async detail(r) {
       if (r.kind === 'selection') return toDetail({}, null);
@@ -90,7 +96,7 @@ function build(): { panel: PanelStore; projects: ProjectStore } {
     async create({ title, client, notes, slug, data }) {
       sameSlug('', slug);
       const id = crypto.randomUUID();
-      projects = [{ id, slug, title, client, published: false, archived: false, updatedAt: new Date().toISOString(), thumb: null }, ...projects];
+      projects = [{ id, slug, title, client, published: false, archived: false, updatedAt: new Date().toISOString(), thumb: null, access: 'link', clients: [] }, ...projects];
       docs.set(id, { data, notes, rev: 1 });
       return id;
     },

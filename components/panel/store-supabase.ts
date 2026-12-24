@@ -18,11 +18,19 @@ export function supabaseStore(cfg: PublicCfg, studio: { id: string; slug: string
       if (patch.client !== undefined) row.client_name = patch.client || null;
       if (patch.slug !== undefined) row.slug = patch.slug;
       if (patch.published !== undefined) row.published = patch.published;
+      if (patch.access !== undefined) row.access = patch.access;
       if (patch.archived !== undefined) { row.archived_at = patch.archived ? new Date().toISOString() : null; if (patch.archived) row.published = false; }
       const r = await sb.from('projects').update(row).eq('id', id).select('id');
       if (r.error) throw slugError(r.error);
       must(r);
     },
+
+    async addClient(projectId, email) {
+      const { error } = await sb.from('project_clients').insert({ project_id: projectId, email });
+      if (error) throw error.code === '23505' ? new PanelError('Ese correo ya tiene acceso.') : error.code === '23514' ? new PanelError('Ese correo no parece válido.') : error;
+    },
+
+    async removeClient(projectId, email) { must(await sb.from('project_clients').delete().eq('project_id', projectId).eq('email', email).select('email')); },
 
     async removeProject(p) {
       // Los renders no se borran en cascada con la fila; hay que quitarlos antes, mientras aún hay permiso sobre la carpeta.

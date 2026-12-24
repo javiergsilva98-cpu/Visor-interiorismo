@@ -8,5 +8,5 @@ export const metadata = { title: 'Panel del estudio · Visor de interiorismo' };
 // /<estudio>/admin: panel privado del estudio (solo miembros). A cualquier otro se le muestra 404.
 export default async function Page({ params }: { params: Promise<{ studio: string }> }) {
   const { cfg, sb, user, studio } = await requireStudio((await params).studio);
-  return <Panel cfg={cfg} studio={studio} email={user.email ?? ''} initial={await loadPanel(sb, studio)} />;
+  return <Panel cfg={cfg} studio={studio} email={user.email ?? ''} hasPassword={!!user.user_metadata?.has_password} initial={await loadPanel(sb, studio)} />;
 }
