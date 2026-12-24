@@ -8,9 +8,9 @@ export const dynamic = 'force-dynamic';
 const page = (title: string, text: string, status: number) =>
   new Response(
     `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
-    `<body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#1c1b19">` +
-    `<h1 style="font-weight:600">${title}</h1><p>${text}</p><p><a href="/">Volver al inicio</a></p></body></html>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } },
+    `<link rel="stylesheet" href="/fonts/fonts.css"><body style="font:16px/1.6 Manrope,system-ui,sans-serif;max-width:32rem;margin:18vh auto;padding:0 1.5rem;color:#1c1b19;background:#fff">` +
+    `<h1 style="font:400 2.6rem/1.12 Newsreader,Georgia,serif;margin:0 0 1rem">${title}</h1><p>${text}</p><p><a href="/" style="color:inherit">Volver al inicio</a></p></body></html>`,
+    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'" } },
   );
 
 // /<estudio>/<proyecto>: el visor con los datos del proyecto en Supabase.

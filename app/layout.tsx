@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Visor de interiorismo', robots: { index: false } };
+export const metadata: Metadata = { title: 'Visor de interiorismo', robots: { index: false }, icons: '/landing/favicon.svg' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
