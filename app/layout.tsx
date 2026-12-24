@@ -6,6 +6,7 @@ export const metadata: Metadata = { title: 'Visor de interiorismo', robots: { in
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
+      <head><link rel="stylesheet" href="/fonts/fonts.css" /></head>
       <body>{children}</body>
     </html>
   );
