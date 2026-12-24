@@ -63,6 +63,10 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - «Confirm email» tiene que seguir activado: sin él, cualquiera podría registrarse con el correo de un invitado.
 - Actualizar una base de datos existente: volver a ejecutar `schema.sql`, `approvals.sql` y `panel.sql`, **antes** de desplegar.
 
+## Proyecto de ejemplo
+
+`supabase/ejemplo/` guarda la Vivienda Olivo y respuestas de clientes ficticias, generadas con el propio visor. `cargar.sql` las mete en un estudio. Los renders son los de `public/r/olivo/`. Los usuarios anónimos de ejemplo llevan `raw_user_meta_data.ejemplo = true`.
+
 ## Desarrollo
 
 ```bash

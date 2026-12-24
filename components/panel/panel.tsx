@@ -160,7 +160,7 @@ function ProjectCard({ p, demo, studio, responses, onEdit, onAccess, onResponses
           {p.archived ? <button onClick={() => onPatch({ archived: false }, `«${p.title}» vuelve a estar activo, como borrador.`)}>Recuperar</button>
             : !p.thumb ? <button className="pri" onClick={onEdit}>Añadir renders</button>
             : <>
-              {openable ? <a className="btn pri" href={href}>{demo ? 'Abrir' : 'Abrir y editar'}</a> : <button className="pri" disabled title="En la demo solo se abre la Vivienda Olivo">Abrir</button>}
+              {openable ? <a className="btn pri" href={href}>Abrir</a> : <button className="pri" disabled title="En la demo solo se abre la Vivienda Olivo">Abrir</button>}
               {p.published ? <button onClick={onAccess}>Dar acceso</button> : <button onClick={() => onPatch({ published: true }, `«${p.title}» publicado. Pulsa «Dar acceso» para enviárselo a tu cliente.`)}>Publicar</button>}
             </>}
           <details className="menu" ref={menu} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
