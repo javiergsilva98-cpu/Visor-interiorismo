@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ studio: strin
 
   return (
     <main>
-      <p><a href={`/${st.slug}`}>Volver al panel</a></p>
+      <p><a href={`/${st.slug}/admin`}>Volver al panel</a></p>
       <h1>Ajustes de {st.name}</h1>
       <h2>Dominio propio</h2>
       {error

@@ -7,10 +7,11 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 | Ruta | Qué es |
 | --- | --- |
 | `/` | Landing de ejemplo (`public/landing/`) |
-| `/demo` | Demo oficial «Vivienda Olivo» (vivienda ficticia, imágenes generadas con IA en `public/r/olivo/`). Mismo visor, que carga `olivoProject()` cuando la ruta es `/demo` |
+| `/demoestudio/demo1` | Demo oficial «Vivienda Olivo» (vivienda ficticia, imágenes generadas con IA en `public/r/olivo/`). Mismo visor, que carga `olivoProject()` en esa ruta. `/demo` redirige aquí |
+| `/demoestudio/admin` | Demo del panel del estudio, con datos ficticios. Las aprobaciones hechas en `/demoestudio/demo1` aparecen aquí (mismo navegador) |
 | `/proyectos/demo` | Visor con los renders del proyecto real, sin base de datos (envío por WhatsApp o email), `noindex` |
 | `/iniciar-sesion` | Acceso del estudio por enlace mágico (sin contraseñas) |
-| `/<estudio>` | Panel privado del estudio: crear, publicar y compartir proyectos |
+| `/<estudio>/admin` | Panel privado del estudio: proyectos (crear con renders, publicar, archivar, borrar) y respuestas de los clientes. `/<estudio>` redirige aquí |
 | `/<estudio>/admin/ajustes` | Dominio propio del estudio (lo pide el propietario) |
 | `/<estudio>/<proyecto>` | Visor con datos reales: editor para el estudio, «Enviar al estudio» para clientes |
 
@@ -40,9 +41,16 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 ## Aprobar selección
 
 - En el paso 3 (Presupuesto) el cliente pulsa **Aprobar selección**: se guarda una copia cerrada con versión, fecha, nombre, productos y precios de ese momento. Una versión aprobada no se edita; si cambia algo, aprueba otra.
-- **Bandeja del estudio**: diferencias con la propuesta o con la versión anterior, imágenes, desglose y respuesta (confirmar o pedir cambios). El cliente ve la respuesta en el paso 3. En la demo se abre con el botón o en `/demo#estudio`.
+- **Bandeja del estudio**: diferencias con la propuesta o con la versión anterior, imágenes, desglose y respuesta (confirmar o pedir cambios). El cliente ve la respuesta en el paso 3. En la demo se abre con el botón o en `/demoestudio/demo1#estudio`.
 - Sin base de datos las aprobaciones viven solo en el navegador (`localStorage`, clave `<LSK>-ap`). En `/proyectos/demo` el cliente las manda por WhatsApp o email.
-- Con base de datos: tabla `approvals` (`supabase/approvals.sql`). El servidor pone versión, fecha y estado; el cliente no puede editar ni borrar lo aprobado y el estudio solo escribe `status` y `reply`. El panel `/<estudio>` avisa de las pendientes y enlaza a `/<estudio>/<proyecto>#aprobaciones`.
+- Con base de datos: tabla `approvals` (`supabase/approvals.sql`). El servidor pone versión, fecha y estado; el cliente no puede editar ni borrar lo aprobado y el estudio solo escribe `status` y `reply`. El panel `/<estudio>/admin` avisa de las pendientes y enlaza a `/<estudio>/<proyecto>#aprobaciones`.
+
+## Panel del estudio
+
+- `components/panel/`: la misma interfaz con dos orígenes de datos, `store-supabase.ts` y `store-demo.ts`. Las lecturas están en `lib/panel.ts`.
+- `supabase/panel.sql`: cliente y archivado del proyecto, título igual en panel y visor, y qué envíos ha visto el estudio (`selection_reviews`). Hay que ejecutarlo **antes** de desplegar el panel.
+- Archivar despublica: el enlace del cliente deja de funcionar. Sin renders no se puede publicar.
+- `admin` y `ajustes` están reservados y no sirven como dirección de proyecto.
 
 ## Dominio propio
 
@@ -59,10 +67,12 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 ## Desarrollo
 
 ```bash
-cp .env.example .env.local   # rellena URL y clave publicable de Supabase
+cp .env.example .env.local   # opcional: solo para usar otro proyecto de Supabase
 npm install
 npm run dev
 ```
+
+Sin variables se usa el proyecto de Supabase por defecto de `lib/env.ts` (URL y clave publicable, públicas por diseño). Base de datos nueva: ejecutar `supabase/schema.sql` y después `supabase/approvals.sql` y `supabase/panel.sql`.
 
 `npm run build` genera antes el puente (`public/visor-bridge.js`) y el HTML incrustado (`lib/visor-html.generated.ts`), ambos fuera de git.
 
