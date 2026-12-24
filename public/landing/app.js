@@ -67,6 +67,8 @@
     items: [...sec.querySelectorAll('.steps-mini li')],
     bar: sec.querySelector('.scrub-bar'),
     clock: sec.querySelector('.clock'),
+    prices: [...sec.querySelectorAll('.steps-mini li[data-price]')].map(li => +li.dataset.price),
+    total: sec.querySelector('.scrub-total b'),
     hours: sec.dataset.clock ? sec.dataset.clock.split(',').map(Number) : null,
     last: -1
   }));
@@ -88,6 +90,7 @@
       const act = Math.round(pos);
       if (act !== s.last) { s.items.forEach((li, i) => li.classList.toggle('on', i === act)); s.last = act; }
       if (s.bar) s.bar.style.setProperty('--p', p.toFixed(3));
+      if (s.total && s.prices.length === n) { const v = s.prices[seg] + (s.prices[seg + 1] - s.prices[seg]) * k; s.total.textContent = (Math.round(v / 10) * 10).toLocaleString('es-ES') + ' €'; }
       if (s.clock && s.hours) { const h = s.hours[seg] + (s.hours[seg + 1] - s.hours[seg]) * k; s.clock.textContent = fmt(h); }
     });
   };
