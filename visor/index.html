@@ -77,7 +77,7 @@ body.isPano #world{display:none}
   <canvas id="pano"></canvas><canvas id="panoFade"></canvas><div id="ptint" class="tint"></div><div id="pov"></div>
   <div id="load">Preparando la estancia…</div>
   <div id="top" class="ui">
-    <div id="ttl"><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
+    <div id="ttl"><a id="toPanel" hidden>‹ Volver al panel</a><small id="pname">Proyecto</small><h1 id="vname">—</h1></div>
     <div id="tools">
       <button class="gb" id="bTour" title="Recorrido automático (T)"></button>
       <button class="gb" id="bPts" title="Mostrar u ocultar puntos (P)"></button>
@@ -378,6 +378,7 @@ textarea.note{display:block;width:100%;min-height:70px;margin:0 0 12px;border:1p
 .cli q{display:block;font-size:13.5px;background:var(--soft);border-radius:8px;padding:8px 10px;margin:0 0 8px}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);background:#1c1b19;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:80;transition:transform .3s;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #toast.on{transform:translate(-50%,0)}
+#toPanel{display:block;width:max-content;margin:-6px 0 2px;padding:6px 8px 6px 0;color:inherit;font-size:13px;font-weight:600;text-decoration:none;pointer-events:auto}#toPanel[hidden]{display:none}#toPanel:hover{text-decoration:underline}
 .demo{font-size:12px;color:var(--mut);padding:0 22px 12px;margin:0}
 .demo.warn{margin:0 22px 12px;padding:8px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
 .legal{font-size:12px;color:var(--mut);padding:10px 22px 18px;margin:0}.legal a{color:inherit}
@@ -589,7 +590,7 @@ function migrate(p){
 
 /* ================= estado ================= */
 const OLIVO=/^\/(demo|demoestudio\/demo1)\/?$/.test(location.pathname);
-const LSK=OLIVO?'iv-sel-olivo':'iv-sel';
+const LSK=OLIVO?'iv-sel-olivo':window.__VISOR__?'iv-sel-'+window.__VISOR__.projectId:'iv-sel'; // cada proyecto guarda lo suyo en el navegador
 /* Proyecto de un estudio: mientras carga, o si aún no tiene renders, un lienzo vacío. Nunca las imágenes de otra vivienda. */
 const emptyProject=()=>({v:2,title:'Proyecto',studio:'',plan:null,views:[{id:'v0',name:'Primera vista',short:'Vista 1',base:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#d9d4cb"/></svg>'),zones:[],hs:[],plan:null}],looks:[],fixed:[],updates:[]});
 let P=migrate(OLIVO?olivoProject():window.__VISOR__?emptyProject():demoProject()),vi=0,sel={},fav=new Set(),note='',preview=null,lookId=null,mine=null;
@@ -1535,7 +1536,7 @@ renderAll();setTimeout(coach,1200);setTimeout(preloadAll,1500);
   if(!window.claude?.use||OLIVO)return;
   [db,assets,user,downloads]=await Promise.all(['db','assets','user','downloads'].map(n=>claude.use(n).catch(()=>null)));
   if(user){try{canEdit=!!(await user.canEdit())}catch(e){}try{meId=await user.id()}catch(e){}}
-  if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`}
+  if(canEdit){$('#bEdit').hidden=false;$('#bEdit').innerHTML=`${I.edit}<span class="t">Editar</span>`;if(window.__VISOR__){const a=$('#toPanel');a.href=`/${window.__VISOR__.studioSlug}/admin`;a.hidden=false}}
   if(!db){loaded=true;renderPanel();return}
   await loadAp();const wantInbox=canEdit&&!!apHash;
   const tm=setTimeout(()=>toast('Tardando en cargar el proyecto guardado…'),10000);

@@ -64,6 +64,10 @@ Next.js + Supabase, desplegado en Vercel (auto-deploy desde `main`).
 - La sesión anónima del cliente va por dominio: si ya respondió en el enlace antiguo, en el nuevo cuenta como otro cliente.
 - Si la web principal cambia de dominio, hay que poner `SITE_HOST` antes de conectarlo; si no, se trataría como el de un estudio sin activar.
 
+## Proyecto de ejemplo
+
+`supabase/ejemplo/` guarda la Vivienda Olivo y respuestas de clientes ficticias, generadas con el propio visor. `cargar.sql` las mete en un estudio. Los renders son los de `public/r/olivo/`. Los usuarios anónimos de ejemplo llevan `raw_user_meta_data.ejemplo = true`.
+
 ## Desarrollo
 
 ```bash
